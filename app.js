@@ -106,6 +106,12 @@ function showCopyConfirmation() {
   setTimeout(function () { confirm.hidden = true; }, 1500);
 }
 
+// Update the one-line caption under the spirit board.
+function setBoardCaption(text) {
+  const el = document.getElementById('board-caption');
+  if (el) el.textContent = text;
+}
+
 function _fallbackCopy(text) {
   try {
     const temp = document.createElement('textarea');
@@ -291,6 +297,13 @@ function showFindings(findings) {
   const list = document.getElementById('findings-list');
   if (!list) return;
 
+  // Caption: quiet message if no findings, default hint otherwise.
+  if (!findings || findings.length === 0) {
+    setBoardCaption('No zones lit. The spirits are quiet.');
+  } else {
+    setBoardCaption('Zones light up where the analyzer found something.');
+  }
+
   // Clear previous content.
   while (list.firstChild) list.removeChild(list.firstChild);
 
@@ -304,12 +317,12 @@ function showFindings(findings) {
     return;
   }
 
+  let zoneActiveCount = 0;
   findings.forEach(function (finding) {
     const narratives = generateFindingStory(finding);
 
     const card = document.createElement('div');
     card.className = 'finding finding-card finding-card--' + (finding.severity || 'medium');
-
     const title = document.createElement('h3');
     title.textContent = _typeToLabel(finding.type || 'Unknown');
     card.appendChild(title);
@@ -344,11 +357,15 @@ function showFindings(findings) {
 
     list.appendChild(card);
 
-    // Highlight the matching board zone.
+    // Highlight the matching board zone with staggered fade-in.
     const zoneName = FINDING_ZONES[finding.type];
     if (zoneName) {
       const zoneEl = document.querySelector('[data-zone="' + zoneName + '"]');
-      if (zoneEl) zoneEl.classList.add('board-zone--active');
+      if (zoneEl && !zoneEl.classList.contains('board-zone--active')) {
+        zoneEl.style.transitionDelay = (zoneActiveCount * 150) + 'ms';
+        zoneEl.classList.add('board-zone--active');
+        zoneActiveCount++;
+      }
     }
   });
 
@@ -510,7 +527,11 @@ function reset() {
 
   // Remove active highlights from all board zones.
   const zones = document.querySelectorAll('[data-zone]');
-  zones.forEach(function (z) { z.classList.remove('board-zone--active'); });
+  zones.forEach(function (z) {
+    z.classList.remove('board-zone--active');
+    z.style.transitionDelay = '';
+  });
+  setBoardCaption('Zones light up where the analyzer found something.');
 
   // Move planchette back to starting position.
   setPlanchetteZone('recon');

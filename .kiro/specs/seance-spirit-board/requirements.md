@@ -89,7 +89,7 @@ Packet Séance is a Victorian spirit-board web app that analyzes a small packet 
 1. THE app SHALL display a Victorian spirit board with 5 zones: Recon, DNS, Cleartext, Lateral and Critical Breach.
 2. WHEN analysis is running, THEN THE planchette SHALL move between the zones with a trembling and gliding animation.
 3. WHEN the strike occurs, THEN THE planchette SHALL slam onto Critical Breach.
-4. AFTER the strike, THE zones with findings SHALL be visibly highlighted.
+4. AFTER the strike, THE zones that have at least one finding SHALL be highlighted with a gold glow (Recon, DNS, Cleartext, Lateral) or a red glow (Critical Breach); zones with no findings SHALL remain dim. Each newly lit zone SHALL fade in over 600 ms, staggered 150 ms per zone. All five zones SHALL use the same neutral dim styling by default; Critical Breach SHALL NOT have always-on red styling.
 
 ### Requirement 8: Beat 1 — The Fake-Out
 

@@ -680,19 +680,50 @@ body.parchment-mode .btn--sample:hover {
   user-select: none;
 }
 
+/* Zone lit after the strike — fades in over 600 ms */
 .board-zone--active {
-  background: var(--zone-hover);
-  border-color: var(--brass-mid);
-  box-shadow: 0 0 10px rgba(201, 146, 42, 0.3);
+  transition: background 600ms ease, border-color 600ms ease,
+              color 600ms ease, box-shadow 600ms ease;
 }
 
-/* Critical zone is larger and centered lower */
+/* Gold glow — Recon, DNS, Cleartext, Lateral */
+.board-zone--active:not([data-zone="critical"]) {
+  background: rgba(201, 146, 42, 0.22);
+  border-color: var(--brass-bright);
+  color: var(--gold-glow);
+  text-shadow: 0 0 10px rgba(240, 192, 64, 0.7);
+  box-shadow: 0 0 14px rgba(201, 146, 42, 0.45);
+}
+
+/* Red glow — Critical Breach */
+.board-zone--active[data-zone="critical"] {
+  background: rgba(180, 40, 20, 0.25);
+  border-color: rgba(220, 60, 20, 0.85);
+  color: #e06040;
+  text-shadow: 0 0 10px rgba(220, 60, 20, 0.7);
+  box-shadow: 0 0 14px rgba(180, 40, 20, 0.5);
+}
+
+/* Board caption — one-line note under the spirit board */
+.board-caption {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: var(--space-sm);
+  letter-spacing: 0.03em;
+  transition: color var(--transition-medium);
+}
+
+body.parchment-mode .board-caption {
+  color: var(--text-muted);
+}
+
+/* Critical zone is larger and centered lower — neutral by default like the other zones */
 .board-zone--critical {
   font-size: clamp(0.65rem, 1.6vw, 0.85rem);
   letter-spacing: 0.1em;
-  border-color: rgba(180, 40, 20, 0.4);
-  color: #c06040;
-  text-shadow: 0 0 8px rgba(200, 60, 20, 0.5);
 }
 
 /* Planchette */
