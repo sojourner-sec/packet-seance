@@ -28,6 +28,13 @@ const FINDING_ZONES = {
 };
 
 // ─── Application state (8.1) ─────────────────────────────────────────────────
+// sessionStatus: explicit 3-value gate used by sample buttons.
+//   'idle'    — nothing running, ready to start
+//   'running' — summoning/calm/strike in progress
+//   'done'    — analysis finished (calm or strike phase settled)
+// (state.phase keeps its existing finer values for all other logic)
+
+var sessionStatus = 'idle'; // 'idle' | 'running' | 'done'
 
 let state = {
   phase: 'idle',   // 'idle' | 'summoning' | 'calm' | 'strike'
@@ -176,8 +183,7 @@ function triggerFlash() {
   function copySummary() {
     if (state.phase !== 'calm') return;
 
-    const panel = document.getElementById('summary-panel');
-    const text = panel ? panel.textContent : '';
+    var text = _buildSummaryText();
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text)
@@ -191,6 +197,78 @@ function triggerFlash() {
     if (state.strikeArmed && !state.strikeFired && state.strikeTimer === null) {
       state.strikeTimer = setTimeout(_triggerStrike, 4000);
     }
+  }
+
+  // Build a clean plain-text version of the summary from state data (not DOM).
+  function _buildSummaryText() {
+    var lines = [];
+
+    // Helper: ensure a sentence ends with . ? or !
+    function _ensurePeriod(s) {
+      s = s.replace(/\s+/g, ' ').trim();
+      if (!s) return s;
+      if (!/[.?!]$/.test(s)) s = s + '.';
+      return s;
+    }
+
+    // ── Section 1: ghost-story paragraph ─────────────────────────────────────
+    lines.push(_ensurePeriod(generateSummaryStory(state.summary)));
+
+    // ── Section 2: stats ──────────────────────────────────────────────────────
+    var s = state.summary || {};
+    var dur = s.durationSeconds > 0
+      ? (Math.round(s.durationSeconds * 10) / 10).toFixed(1) + ' s'
+      : 'a fleeting moment';
+    var statSentences = ['Packets: ' + (s.totalPackets || 0) + '.', 'Duration: ' + dur + '.'];
+
+    var counts = s.protocolCounts || {};
+    var protoNames = ['tcp', 'udp', 'dns', 'icmp', 'arp', 'ipv4', 'unknown'];
+    var protoParts = [];
+    protoNames.forEach(function (p) {
+      var n = counts[p] || 0;
+      if (n > 0) protoParts.push(p.toUpperCase() + ': ' + n);
+    });
+    if (protoParts.length > 0) {
+      statSentences.push('Protocols — ' + protoParts.join(', ') + '.');
+    }
+
+    if (s.truncated) {
+      statSentences.push('Note: capture truncated to 50,000 packets.');
+    }
+    if (s.skipped > 0) {
+      statSentences.push(s.skipped + ' malformed packets skipped.');
+    }
+
+    lines.push(statSentences.join(' '));
+
+    // ── Section 3: top talkers ────────────────────────────────────────────────
+    var talkers = s.topTalkers || [];
+    if (talkers.length > 0) {
+      var talkerParts = talkers.slice(0, 5).map(function (t) {
+        return t.ip + ' (' + t.count + ' pkts)';
+      });
+      lines.push('Top talkers: ' + talkerParts.join(', ') + '.');
+    }
+
+    // ── Section 4: findings ───────────────────────────────────────────────────
+    if (state.findings && state.findings.length > 0) {
+      state.findings.forEach(function (finding) {
+        var narratives = generateFindingStory(finding);
+        var label = finding.type ? finding.type.replace(/([A-Z])/g, ' $1').trim() : 'Unknown';
+        var severity = finding.severity ? ' [' + finding.severity + ']' : '';
+        var block = [
+          label + severity,
+          _ensurePeriod(narratives.story),
+          'What really happened: ' + _ensurePeriod(narratives.explanation),
+          "Defender's tip: " + _ensurePeriod(narratives.tip)
+        ].join(' ');
+        lines.push(block);
+      });
+    } else if (state.summary) {
+      lines.push(_ensurePeriod(generatePeacefulStory(state.summary)));
+    }
+
+    return lines.join('\n\n');
   }
 
   // ─── showSummary (8.6) ────────────────────────────────────────────────────────
@@ -397,11 +475,15 @@ function triggerFlash() {
   function _tensionComplete() {
     if (state.phase !== 'summoning') return;
 
+    // Stop and disconnect drone nodes now that analysis is displayed.
     if (state.droneHandle) {
       state.droneHandle.stop();
       state.droneHandle = null;
     }
+    // Null out the module-level live handle too so stopAll() won't double-stop.
+    _liveDroneHandle = null;
 
+    sessionStatus = 'done';
     setPhase('calm');
     document.body.classList.add('parchment-mode');
     showSummary(state.summary, generateSummaryStory(state.summary));
@@ -418,6 +500,7 @@ function triggerFlash() {
   function _triggerStrike() {
     if (state.strikeFired) return;
     state.strikeFired = true;
+    sessionStatus = 'done';
 
     if (state.strikeTimer !== null) {
       clearTimeout(state.strikeTimer);
@@ -688,6 +771,7 @@ function triggerFlash() {
     state.strikeFired = false;
     state.strikeTimer = null;
 
+    sessionStatus = 'running';
     setPhase('summoning');
 
     // Walk the planchette through the first four zones.
@@ -727,6 +811,7 @@ function triggerFlash() {
 
     // Reset state.
     state.phase = 'idle';
+    sessionStatus = 'idle';
     state.packets = null;
     state.summary = null;
     state.findings = [];
@@ -816,26 +901,54 @@ function triggerFlash() {
     if (fileInput) dropLabel.appendChild(fileInput);
   }
 
+  // ─── _startSession — single entry point for every new run ────────────────────
+  //
+  // Handles reset, audio resume, and summon in one place.
+  // Both "New séance" (via the summon button) and sample buttons call this.
+  // Guarantees: reset fires before any audio node is created, the context is
+  // resumed *after* suspend() has had time to settle, and the drone is started
+  // exactly once per session.
+
+  function _startSession(buffer) {
+    // Always reset first so stopAll()'s suspend() is issued before we try to resume.
+    reset();
+
+    // Resume the AudioContext after a short delay to let the async suspend settle,
+    // then start the hum and run the analysis inside the callback.
+    function _go() {
+      // initAudio resumes a suspended context (or creates it on first call).
+      initAudio();
+      state._pendingBuffer = buffer;
+      summon(buffer);
+    }
+
+    // If the context is in the process of suspending, wait one tick so the
+    // browser has a chance to settle the promise before we call resume().
+    if (typeof AudioContext !== 'undefined' || typeof webkitAudioContext !== 'undefined') {
+      setTimeout(_go, 50);
+    } else {
+      _go();
+    }
+  }
+
   // ─── loadSampleCapture (8.11) ─────────────────────────────────────────────────
 
   function loadSampleCapture(name, buffer) {
-    // If a previous analysis is in progress, reset cleanly before starting a new one.
-    if (state.phase !== 'idle') {
-      reset();
-    }
+    // Ignore clicks while an analysis is actively running.
+    if (sessionStatus === 'running') return;
 
-    initAudio();
-
-    // Show the sample name in the drop-zone label.
-    const dropLabel = document.querySelector('.drop-zone__label');
-    if (dropLabel) {
+    // Show the sample name in the drop-zone label before the reset wipes it,
+    // then re-apply after reset (reset calls _resetDropZoneLabel internally,
+    // so we apply the label inside _startSession's _go via a queued callback).
+    function _applyLabel() {
+      const dropLabel = document.querySelector('.drop-zone__label');
+      if (!dropLabel) return;
       while (dropLabel.firstChild) dropLabel.removeChild(dropLabel.firstChild);
 
       const nameSpan = document.createElement('span');
       nameSpan.textContent = name + ' loaded';
       dropLabel.appendChild(nameSpan);
 
-      // Count packets without throwing.
       try {
         const parsed = parsePcap(buffer);
         const countSpan = document.createElement('span');
@@ -844,8 +957,12 @@ function triggerFlash() {
       } catch (_) { }
     }
 
-    state._pendingBuffer = buffer;
-    summon(buffer);
+    // _startSession calls reset() synchronously, which calls _resetDropZoneLabel.
+    // Schedule the label update to run after reset() completes.
+    _startSession(buffer);
+    // Apply label after the reset's _resetDropZoneLabel has run (same tick is fine
+    // since reset is synchronous and _startSession defers _go by 50 ms).
+    _applyLabel();
   }
 
   // ─── File-load helpers (8.2) ──────────────────────────────────────────────────
