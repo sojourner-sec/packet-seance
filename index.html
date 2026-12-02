@@ -85,6 +85,81 @@
     <section class="board-section" aria-label="Spirit Board">
       <div id="spirit-board" role="img" aria-label="Victorian spirit board with five zones">
 
+        <!-- Decorative SVG layer — purely visual, behind zones (z-index 0) -->
+        <svg class="board-decor" aria-hidden="true" focusable="false"
+             viewBox="0 0 400 250" preserveAspectRatio="xMidYMid meet"
+             xmlns="http://www.w3.org/2000/svg">
+
+          <!-- ── Sun — top-left corner ───────────────────────────────── -->
+          <g transform="translate(32,32)" opacity="0.38">
+            <!-- Rays -->
+            <line x1="0" y1="-18" x2="0" y2="-13" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="0" y1="13"  x2="0" y2="18"  stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="-18" y1="0" x2="-13" y2="0" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="13"  y1="0" x2="18"  y2="0" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="-12.7" y1="-12.7" x2="-9.2" y2="-9.2" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="9.2"  y1="9.2"  x2="12.7" y2="12.7" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="12.7" y1="-12.7" x2="9.2"  y2="-9.2" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="-9.2" y1="9.2"  x2="-12.7" y2="12.7" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
+            <!-- Face circle -->
+            <circle r="9" fill="none" stroke="#c9922a" stroke-width="1.4"/>
+            <!-- Simple face -->
+            <circle cx="-3" cy="-2" r="1.1" fill="#c9922a"/>
+            <circle cx="3"  cy="-2" r="1.1" fill="#c9922a"/>
+            <path d="M-3,2 Q0,5 3,2" fill="none" stroke="#c9922a" stroke-width="0.9" stroke-linecap="round"/>
+          </g>
+
+          <!-- ── Crescent moon — top-right corner ───────────────────── -->
+          <g transform="translate(368,32)" opacity="0.38">
+            <!-- Outer arc -->
+            <path d="M6,-14 A15,15 0 1 0 6,14 A10,10 0 1 1 6,-14 Z"
+                  fill="none" stroke="#c9922a" stroke-width="1.4"/>
+            <!-- Stars around the crescent -->
+            <text x="-22" y="-8"  font-size="5" fill="#c9922a" text-anchor="middle">✦</text>
+            <text x="12"  y="-16" font-size="4" fill="#c9922a" text-anchor="middle">✦</text>
+            <text x="16"  y="10"  font-size="3.5" fill="#c9922a" text-anchor="middle">✦</text>
+          </g>
+
+          <!-- ── "YES" — top-centre, engraved style ─────────────────── -->
+          <text x="200" y="22" text-anchor="middle"
+                font-family="'IM Fell English', Georgia, serif"
+                font-size="9" font-style="italic" letter-spacing="4"
+                fill="#c9922a" opacity="0.28">YES</text>
+
+          <!-- ── "NO" — bottom-centre ────────────────────────────────── -->
+          <text x="200" y="240" text-anchor="middle"
+                font-family="'IM Fell English', Georgia, serif"
+                font-size="9" font-style="italic" letter-spacing="4"
+                fill="#c9922a" opacity="0.28">NO</text>
+
+          <!-- ── Letter arc — A–M along top curve ──────────────────── -->
+          <defs>
+            <path id="top-arc"    d="M 30,235 A 195,195 0 0 1 370,235"/>
+            <path id="bottom-arc" d="M 30,15  A 195,195 0 0 0 370,15"/>
+          </defs>
+          <!-- A–M arc (top, fanning outward) -->
+          <text font-family="'IM Fell English', Georgia, serif"
+                font-size="7.5" fill="#c9922a" opacity="0.22" letter-spacing="1">
+            <textPath href="#top-arc" startOffset="4%">A  B  C  D  E  F  G  H  I  J  K  L  M</textPath>
+          </text>
+          <!-- N–Z arc (bottom edge, fanning inward) -->
+          <text font-family="'IM Fell English', Georgia, serif"
+                font-size="7.5" fill="#c9922a" opacity="0.22" letter-spacing="1">
+            <textPath href="#bottom-arc" startOffset="4%">N  O  P  Q  R  S  T  U  V  W  X  Y  Z</textPath>
+          </text>
+
+          <!-- ── Thin decorative rule lines inside board edge ───────── -->
+          <!-- top rule -->
+          <line x1="18" y1="10" x2="382" y2="10" stroke="#c9922a" stroke-width="0.5" opacity="0.18"/>
+          <!-- bottom rule -->
+          <line x1="18" y1="240" x2="382" y2="240" stroke="#c9922a" stroke-width="0.5" opacity="0.18"/>
+          <!-- left rule -->
+          <line x1="10" y1="18" x2="10" y2="232" stroke="#c9922a" stroke-width="0.5" opacity="0.18"/>
+          <!-- right rule -->
+          <line x1="390" y1="18" x2="390" y2="232" stroke="#c9922a" stroke-width="0.5" opacity="0.18"/>
+
+        </svg>
+
         <!-- Zone: Recon — top-left -->
         <div class="board-zone" data-zone="recon"
              style="left: 10%; top: 18%; width: 16%; height: 22%"

@@ -634,32 +634,75 @@ body.parchment-mode .btn--sample:hover {
   width: 100%;
   max-width: 640px;
   aspect-ratio: 4 / 2.5;
-  background:
-    radial-gradient(ellipse at 50% 20%, rgba(201, 146, 42, 0.08) 0%, transparent 70%),
-    var(--bg-board);
-  border: 2px solid var(--border-primary);
+  /* Thicker double-rule border — outer subtle ring + inner brass rule */
+  border: 3px solid var(--brass-dark);
+  outline: 2px solid var(--border-subtle);
+  outline-offset: 3px;
   border-radius: 4px;
   box-shadow:
-    0 0 0 4px var(--border-subtle),
-    0 0 0 6px var(--border-primary),
-    0 8px 32px rgba(0, 0, 0, 0.7),
-    inset 0 0 60px rgba(0, 0, 0, 0.4);
+    0 0 0 6px #0d0a05,          /* dark gap between board and outer ring */
+    0 0 0 8px var(--brass-dark), /* outer engraved ring */
+    0 10px 40px rgba(0, 0, 0, 0.85),
+    inset 0 0 80px rgba(0, 0, 0, 0.55),   /* deep centre shadow */
+    inset 0 0 20px rgba(0, 0, 0, 0.6),    /* edge vignette layer */
+    inset 2px 2px 0 rgba(201, 146, 42, 0.12),  /* top-left engraved highlight */
+    inset -2px -2px 0 rgba(0, 0, 0, 0.5); /* bottom-right engraved shadow */
   overflow: hidden;
 
-  /* Engraved wood grain via repeating gradient */
+  /* Richer aged-wood grain: coarse planks + fine lines + knot shadows + colour base */
   background-image:
+    /* Fine grain lines */
     repeating-linear-gradient(
-      88deg,
+      87deg,
       transparent 0px,
-      transparent 18px,
-      rgba(201, 146, 42, 0.025) 18px,
-      rgba(201, 146, 42, 0.025) 19px
+      transparent 14px,
+      rgba(201, 146, 42, 0.018) 14px,
+      rgba(201, 146, 42, 0.018) 15px
     ),
-    radial-gradient(ellipse at 50% 20%, rgba(201, 146, 42, 0.08) 0%, transparent 70%),
-    linear-gradient(180deg, #1e1508 0%, #140e06 50%, #1e1508 100%);
+    /* Medium plank breaks */
+    repeating-linear-gradient(
+      89deg,
+      transparent 0px,
+      transparent 38px,
+      rgba(0, 0, 0, 0.12) 38px,
+      rgba(0, 0, 0, 0.12) 40px
+    ),
+    /* Coarse plank variation */
+    repeating-linear-gradient(
+      91deg,
+      transparent 0px,
+      transparent 62px,
+      rgba(201, 146, 42, 0.03) 62px,
+      rgba(201, 146, 42, 0.03) 64px
+    ),
+    /* Warm top glow (candle light from above) */
+    radial-gradient(ellipse at 50% 0%, rgba(201, 146, 42, 0.14) 0%, transparent 60%),
+    /* Edge vignette: dark corners */
+    radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.55) 100%),
+    /* Knot-shadow accent bottom-left */
+    radial-gradient(ellipse at 15% 85%, rgba(0, 0, 0, 0.3) 0%, transparent 30%),
+    /* Knot-shadow accent top-right */
+    radial-gradient(ellipse at 82% 12%, rgba(0, 0, 0, 0.2) 0%, transparent 25%),
+    /* Base wood colour gradient — lighter centre, darker edges */
+    linear-gradient(175deg, #221808 0%, #160e05 35%, #110a04 55%, #1c1308 100%);
 }
 
-/* Zone labels */
+/* SVG decorative layer — sits behind zones, fills the board */
+.board-decor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Parchment mode: shift decor to warm dark-brown tones */
+body.parchment-mode .board-decor {
+  filter: sepia(0.6) saturate(0.7) brightness(0.75);
+}
+
+/* Zone labels — engraved look: thicker border + inset chisel shadow */
 .board-zone {
   position: absolute;
   display: flex;
@@ -672,12 +715,20 @@ body.parchment-mode .btn--sample:hover {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   background: var(--zone-bg);
-  border: 1px solid rgba(201, 146, 42, 0.2);
+  /* Engraved border: 2px brass outer line + inset shadow to simulate carved recess */
+  border: 2px solid rgba(201, 146, 42, 0.35);
   border-radius: 2px;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.6),   /* top-cut shadow */
+    inset 0 -1px 1px rgba(201, 146, 42, 0.08), /* bottom-relief highlight */
+    inset 1px 0 2px rgba(0, 0, 0, 0.4),   /* left-cut shadow */
+    0 1px 0 rgba(201, 146, 42, 0.12);      /* outer bottom glint */
   padding: 0.3em 0.6em;
   text-shadow: 0 0 6px rgba(201, 146, 42, 0.5);
-  transition: background var(--transition-medium), border-color var(--transition-medium);
+  transition: background var(--transition-medium), border-color var(--transition-medium),
+              box-shadow var(--transition-medium);
   user-select: none;
+  z-index: 2; /* sit above SVG decorations */
 }
 
 /* Zone lit after the strike — fades in over 600 ms */
