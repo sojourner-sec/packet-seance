@@ -1152,11 +1152,51 @@ body[data-phase="summoning"] #spirit-board {
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   STRIKE PHASE — inversion flash
+   STRIKE PHASE — cold-white-blue flash + screen shake
    ═══════════════════════════════════════════════════════════════════════════ */
-body.invert-flash {
-  filter: invert(1);
-  transition: filter 0ms; /* instant on, JS removes class after 250ms */
+
+/* Flash: instant bright cold-white-blue overlay, fades to transparent ~120 ms. */
+body.strike-flash::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  /* Cold white-blue tint at ~0.92 opacity — stark, clinical, not warm */
+  background: rgba(220, 235, 255, 0.92);
+  pointer-events: none;
+  animation: strike-flash-fade 120ms ease-out forwards;
+  z-index: 9999;
+}
+
+@keyframes strike-flash-fade {
+  0%   { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Shake: quick 250 ms translate jitter. */
+body.strike-shake {
+  animation: strike-shake-anim 250ms ease-out forwards;
+}
+
+@keyframes strike-shake-anim {
+  0%   { transform: translate(0,     0);   }
+  15%  { transform: translate(-7px,  3px); }
+  30%  { transform: translate( 6px, -4px); }
+  45%  { transform: translate(-5px,  2px); }
+  60%  { transform: translate( 4px, -2px); }
+  75%  { transform: translate(-2px,  1px); }
+  90%  { transform: translate( 1px, -1px); }
+  100% { transform: translate(0,     0);   }
+}
+
+/* prefers-reduced-motion: suppress both animations entirely. */
+@media (prefers-reduced-motion: reduce) {
+  body.strike-flash::after {
+    animation: none;
+    opacity: 0;
+  }
+  body.strike-shake {
+    animation: none;
+  }
 }
 
 body[data-phase="strike"] .finding--surface {

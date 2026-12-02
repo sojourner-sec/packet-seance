@@ -6,36 +6,36 @@
 // ─── Zone positions for the planchette ───────────────────────────────────────
 
 const ZONE_POSITIONS = {
-  recon:     { x: '15%', y: '30%' },
-  dns:       { x: '35%', y: '55%' },
+  recon: { x: '15%', y: '30%' },
+  dns: { x: '35%', y: '55%' },
   cleartext: { x: '55%', y: '30%' },
-  lateral:   { x: '75%', y: '55%' },
-  critical:  { x: '45%', y: '75%' },
+  lateral: { x: '75%', y: '55%' },
+  critical: { x: '45%', y: '75%' },
 };
 
 // Map finding type strings to spirit-board zone names.
 const FINDING_ZONES = {
-  PortScan:             'recon',
-  PingSweep:            'recon',
-  SuspiciousDns:        'dns',
+  PortScan: 'recon',
+  PingSweep: 'recon',
+  SuspiciousDns: 'dns',
   CleartextCredentials: 'cleartext',
-  ArpSpoofing:          'lateral',
+  ArpSpoofing: 'lateral',
 };
 
 // ─── Application state (8.1) ─────────────────────────────────────────────────
 
 let state = {
-  phase:         'idle',   // 'idle' | 'summoning' | 'calm' | 'strike'
-  packets:       null,     // DecodedPacket[] | null
-  summary:       null,     // Summary | null
-  findings:      [],       // Finding[]
-  droneHandle:   null,     // { stop: function } | null
-  strikeArmed:   false,
-  strikeTimer:   null,
-  strikeFired:   false,
+  phase: 'idle',   // 'idle' | 'summoning' | 'calm' | 'strike'
+  packets: null,     // DecodedPacket[] | null
+  summary: null,     // Summary | null
+  findings: [],       // Finding[]
+  droneHandle: null,     // { stop: function } | null
+  strikeArmed: false,
+  strikeTimer: null,
+  strikeFired: false,
   _pendingBuffer: null,    // ArrayBuffer stored when file is loaded but not yet summoned
-  _pcapngTimer:  null,     // auto-hide timer for #pcapng-msg
-  _errorTimer:   null,     // auto-hide timer for #error-msg
+  _pcapngTimer: null,     // auto-hide timer for #pcapng-msg
+  _errorTimer: null,     // auto-hide timer for #error-msg
 };
 
 // ─── Phase helper ─────────────────────────────────────────────────────────────
@@ -117,13 +117,13 @@ function _fallbackCopy(text) {
     const temp = document.createElement('textarea');
     temp.value = text;
     temp.style.position = 'fixed';
-    temp.style.opacity  = '0';
+    temp.style.opacity = '0';
     document.body.appendChild(temp);
     temp.select();
     const ok = document.execCommand('copy');
     document.body.removeChild(temp);
     if (ok) { showCopyConfirmation(); return; }
-  } catch (_) {}
+  } catch (_) { }
   // Last resort: visually select the summary panel text.
   const panel = document.getElementById('summary-panel');
   if (panel) {
@@ -137,833 +137,851 @@ function _fallbackCopy(text) {
 // ─── Visual flash ─────────────────────────────────────────────────────────────
 
 function triggerFlash() {
-  document.body.classList.add('invert-flash');
-  setTimeout(function () {
-    document.body.classList.remove('invert-flash');
-  }, 250);
+  var reducedMotion = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (!reducedMotion) {
+    // Cold-white-blue flash: instant on, fade out over ~120 ms.
+    document.body.classList.add('strike-flash');
+    setTimeout(function () {
+      document.body.classList.remove('strike-flash');
+    }, 120);
+
+    // Screen shake: short 250 ms keyframe animation.
+    document.body.classList.add('strike-shake');
+    setTimeout(function () {
+      document.body.classList.remove('strike-shake');
+    }, 260); // slightly longer than animation so it always completes
+  }
+  // prefers-reduced-motion: skip flash and shake entirely —
+  // the audio (already a quieter path without dead-air drama) is enough.
 }
+  // ─── Pointer proximity — immediate strike trigger ─────────────────────────────
 
-// ─── Pointer proximity — immediate strike trigger ─────────────────────────────
-
-function pointerNearInput() {
-  // Ignore proximity events fired during our own programmatic scroll.
-  if (_revealScrolling) return;
-  if (state.strikeArmed && !state.strikeFired && state.phase === 'calm') {
-    _triggerStrike();
-  }
-}
-
-// ─── copySummary (8.4) ────────────────────────────────────────────────────────
-
-function copySummary() {
-  if (state.phase !== 'calm') return;
-
-  const panel = document.getElementById('summary-panel');
-  const text  = panel ? panel.textContent : '';
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text)
-      .then(showCopyConfirmation)
-      .catch(function () { _fallbackCopy(text); });
-  } else {
-    _fallbackCopy(text);
+  function pointerNearInput() {
+    // Ignore proximity events fired during our own programmatic scroll.
+    if (_revealScrolling) return;
+    if (state.strikeArmed && !state.strikeFired && state.phase === 'calm') {
+      _triggerStrike();
+    }
   }
 
-  // Arm the delayed strike on first copy click.
-  if (state.strikeArmed && !state.strikeFired && state.strikeTimer === null) {
-    state.strikeTimer = setTimeout(_triggerStrike, 4000);
-  }
-}
+  // ─── copySummary (8.4) ────────────────────────────────────────────────────────
 
-// ─── showSummary (8.6) ────────────────────────────────────────────────────────
+  function copySummary() {
+    if (state.phase !== 'calm') return;
 
-function showSummary(summary, storyText) {
-  const panel = document.getElementById('summary-panel');
-  if (!panel) return;
+    const panel = document.getElementById('summary-panel');
+    const text = panel ? panel.textContent : '';
 
-  // Clear any previous content from the summary panel.
-  while (panel.firstChild) panel.removeChild(panel.firstChild);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(showCopyConfirmation)
+        .catch(function () { _fallbackCopy(text); });
+    } else {
+      _fallbackCopy(text);
+    }
 
-  // Also clear findings list from any previous run.
-  const prevFindings = document.getElementById('findings-list');
-  if (prevFindings) {
-    while (prevFindings.firstChild) prevFindings.removeChild(prevFindings.firstChild);
-    prevFindings.hidden = true;
-  }
-
-  // Title heading.
-  const titleEl = document.createElement('h2');
-  titleEl.className   = 'summary-title';
-  titleEl.textContent = 'What the Wire Revealed';
-  panel.appendChild(titleEl);
-
-  // Ghost-story paragraph — shown first for narrative flow.
-  const story = document.createElement('p');
-  story.textContent = storyText;
-  story.className   = 'summary-story';
-  panel.appendChild(story);
-
-  // Stats grid: total packets, duration.
-  const dur = summary.durationSeconds > 0
-    ? (Math.round(summary.durationSeconds * 10) / 10).toFixed(1) + ' s'
-    : 'a fleeting moment';
-
-  const statsGrid = document.createElement('div');
-  statsGrid.className = 'summary-stats';
-
-  function _addStat(label, value) {
-    const cell = document.createElement('div');
-    cell.className = 'summary-stat';
-    const lbl = document.createElement('span');
-    lbl.className   = 'summary-stat-label';
-    lbl.textContent = label;
-    const val = document.createElement('span');
-    val.className   = 'summary-stat-value';
-    val.textContent = value;
-    cell.appendChild(lbl);
-    cell.appendChild(val);
-    statsGrid.appendChild(cell);
+    // Arm the delayed strike on first copy click.
+    if (state.strikeArmed && !state.strikeFired && state.strikeTimer === null) {
+      state.strikeTimer = setTimeout(_triggerStrike, 4000);
+    }
   }
 
-  _addStat('Packets', String(summary.totalPackets));
-  _addStat('Duration', dur);
+  // ─── showSummary (8.6) ────────────────────────────────────────────────────────
 
-  // Protocol breakdown as stat cells.
-  const counts  = summary.protocolCounts || {};
-  const protos  = ['tcp', 'udp', 'dns', 'icmp', 'arp', 'ipv4', 'unknown'];
-  protos.forEach(function (proto) {
-    const n = counts[proto] || 0;
-    if (n > 0) _addStat(proto.toUpperCase(), String(n));
-  });
+  function showSummary(summary, storyText) {
+    const panel = document.getElementById('summary-panel');
+    if (!panel) return;
 
-  panel.appendChild(statsGrid);
+    // Clear any previous content from the summary panel.
+    while (panel.firstChild) panel.removeChild(panel.firstChild);
 
-  // Truncation / skipped notices.
-  if (summary.truncated) {
-    const truncNote = document.createElement('p');
-    truncNote.textContent = 'Note: capture truncated to 50,000 packets.';
-    truncNote.className   = 'summary-story';
-    panel.appendChild(truncNote);
-  }
-  if (summary.skipped > 0) {
-    const skipNote = document.createElement('p');
-    skipNote.textContent = summary.skipped + ' malformed packets skipped.';
-    skipNote.className   = 'summary-story';
-    panel.appendChild(skipNote);
-  }
+    // Also clear findings list from any previous run.
+    const prevFindings = document.getElementById('findings-list');
+    if (prevFindings) {
+      while (prevFindings.firstChild) prevFindings.removeChild(prevFindings.firstChild);
+      prevFindings.hidden = true;
+    }
 
-  // Top talkers.
-  const talkers = summary.topTalkers || [];
-  if (talkers.length > 0) {
-    const talkSection = document.createElement('div');
-    talkSection.className = 'summary-talkers';
+    // Title heading.
+    const titleEl = document.createElement('h2');
+    titleEl.className = 'summary-title';
+    titleEl.textContent = 'What the Wire Revealed';
+    panel.appendChild(titleEl);
 
-    const talkHdr = document.createElement('p');
-    talkHdr.textContent = 'Top talkers';
-    talkHdr.className   = 'summary-talkers-title';
-    talkSection.appendChild(talkHdr);
+    // Ghost-story paragraph — shown first for narrative flow.
+    const story = document.createElement('p');
+    story.textContent = storyText;
+    story.className = 'summary-story';
+    panel.appendChild(story);
 
-    talkers.slice(0, 5).forEach(function (t) {
-      const row = document.createElement('div');
-      row.className = 'summary-talker';
-      const ipSpan = document.createElement('span');
-      ipSpan.textContent = t.ip;
-      const countSpan = document.createElement('span');
-      countSpan.textContent = t.count + ' pkts';
-      row.appendChild(ipSpan);
-      row.appendChild(countSpan);
-      talkSection.appendChild(row);
+    // Stats grid: total packets, duration.
+    const dur = summary.durationSeconds > 0
+      ? (Math.round(summary.durationSeconds * 10) / 10).toFixed(1) + ' s'
+      : 'a fleeting moment';
+
+    const statsGrid = document.createElement('div');
+    statsGrid.className = 'summary-stats';
+
+    function _addStat(label, value) {
+      const cell = document.createElement('div');
+      cell.className = 'summary-stat';
+      const lbl = document.createElement('span');
+      lbl.className = 'summary-stat-label';
+      lbl.textContent = label;
+      const val = document.createElement('span');
+      val.className = 'summary-stat-value';
+      val.textContent = value;
+      cell.appendChild(lbl);
+      cell.appendChild(val);
+      statsGrid.appendChild(cell);
+    }
+
+    _addStat('Packets', String(summary.totalPackets));
+    _addStat('Duration', dur);
+
+    // Protocol breakdown as stat cells.
+    const counts = summary.protocolCounts || {};
+    const protos = ['tcp', 'udp', 'dns', 'icmp', 'arp', 'ipv4', 'unknown'];
+    protos.forEach(function (proto) {
+      const n = counts[proto] || 0;
+      if (n > 0) _addStat(proto.toUpperCase(), String(n));
     });
 
-    panel.appendChild(talkSection);
-  }
+    panel.appendChild(statsGrid);
 
-  // Reveal panels.
-  const resultPanel = document.getElementById('result-panel');
-  if (resultPanel) resultPanel.hidden = false;
-  panel.hidden = false;
-
-  // Show the copy row.
-  const copyRow = document.querySelector('.copy-row');
-  if (copyRow) copyRow.hidden = false;
-}
-
-// ─── showFindings (8.7) ───────────────────────────────────────────────────────
-
-// Convert camelCase type name to spaced words: 'PortScan' → 'Port Scan'.
-function _typeToLabel(type) {
-  return type.replace(/([A-Z])/g, ' $1').trim();
-}
-
-function showFindings(findings) {
-  const list = document.getElementById('findings-list');
-  if (!list) return;
-
-  // Caption: quiet message if no findings, default hint otherwise.
-  if (!findings || findings.length === 0) {
-    setBoardCaption('No zones lit. The spirits are quiet.');
-  } else {
-    setBoardCaption('Zones light up where the analyzer found something.');
-  }
-
-  // Clear previous content.
-  while (list.firstChild) list.removeChild(list.firstChild);
-
-  // Peaceful capture — no findings.
-  if (!findings || findings.length === 0) {
-    const p = document.createElement('p');
-    p.textContent = generatePeacefulStory(state.summary);
-    p.className   = 'peaceful-story';
-    list.appendChild(p);
-    list.hidden = false;
-    return;
-  }
-
-  let zoneActiveCount = 0;
-  findings.forEach(function (finding) {
-    const narratives = generateFindingStory(finding);
-
-    const card = document.createElement('div');
-    card.className = 'finding finding-card finding-card--' + (finding.severity || 'medium');
-    const title = document.createElement('h3');
-    title.textContent = _typeToLabel(finding.type || 'Unknown');
-    card.appendChild(title);
-
-    const badge = document.createElement('span');
-    badge.className   = 'severity-badge';
-    badge.textContent = finding.severity || '';
-    card.appendChild(badge);
-
-    const storyP = document.createElement('p');
-    storyP.className   = 'finding-story';
-    storyP.textContent = narratives.story;
-    card.appendChild(storyP);
-
-    const explP = document.createElement('p');
-    explP.className = 'finding-explanation';
-    const explLabel = document.createElement('span');
-    explLabel.className   = 'finding-explanation-label';
-    explLabel.textContent = 'What really happened';
-    explP.appendChild(explLabel);
-    explP.appendChild(document.createTextNode(narratives.explanation));
-    card.appendChild(explP);
-
-    const tipP = document.createElement('p');
-    tipP.className = 'finding-tip';
-    const tipLabel = document.createElement('span');
-    tipLabel.className   = 'finding-tip-label';
-    tipLabel.textContent = "Defender's tip";
-    tipP.appendChild(tipLabel);
-    tipP.appendChild(document.createTextNode(narratives.tip));
-    card.appendChild(tipP);
-
-    list.appendChild(card);
-
-    // Highlight the matching board zone with staggered fade-in.
-    const zoneName = FINDING_ZONES[finding.type];
-    if (zoneName) {
-      const zoneEl = document.querySelector('[data-zone="' + zoneName + '"]');
-      if (zoneEl && !zoneEl.classList.contains('board-zone--active')) {
-        zoneEl.style.transitionDelay = (zoneActiveCount * 150) + 'ms';
-        zoneEl.classList.add('board-zone--active');
-        zoneActiveCount++;
-      }
+    // Truncation / skipped notices.
+    if (summary.truncated) {
+      const truncNote = document.createElement('p');
+      truncNote.textContent = 'Note: capture truncated to 50,000 packets.';
+      truncNote.className = 'summary-story';
+      panel.appendChild(truncNote);
     }
-  });
+    if (summary.skipped > 0) {
+      const skipNote = document.createElement('p');
+      skipNote.textContent = summary.skipped + ' malformed packets skipped.';
+      skipNote.className = 'summary-story';
+      panel.appendChild(skipNote);
+    }
 
-  list.hidden = false;
-}
+    // Top talkers.
+    const talkers = summary.topTalkers || [];
+    if (talkers.length > 0) {
+      const talkSection = document.createElement('div');
+      talkSection.className = 'summary-talkers';
 
-// ─── _tensionComplete (8.5) ───────────────────────────────────────────────────
+      const talkHdr = document.createElement('p');
+      talkHdr.textContent = 'Top talkers';
+      talkHdr.className = 'summary-talkers-title';
+      talkSection.appendChild(talkHdr);
 
-function _tensionComplete() {
-  if (state.phase !== 'summoning') return;
-
-  if (state.droneHandle) {
-    state.droneHandle.stop();
-    state.droneHandle = null;
-  }
-
-  setPhase('calm');
-  document.body.classList.add('parchment-mode');
-  showSummary(state.summary, generateSummaryStory(state.summary));
-
-  // If no high-severity findings exist, reveal medium (or no) findings now.
-  // High-severity findings are revealed only via the strike.
-  if (!state.strikeArmed) {
-    showFindings(state.findings);
-  }
-}
-
-// ─── _triggerStrike (8.9) ─────────────────────────────────────────────────────
-
-function _triggerStrike() {
-  if (state.strikeFired) return;
-  state.strikeFired = true;
-
-  if (state.strikeTimer !== null) {
-    clearTimeout(state.strikeTimer);
-    state.strikeTimer = null;
-  }
-
-  setPhase('strike');
-  triggerFlash();
-  playSting();
-  setPlanchetteZone('critical');
-
-  setTimeout(function () {
-    showFindings(state.findings);
-  }, 300);
-
-  // Show the reveal arrow 500 ms after the 250 ms flash ends (750 ms total).
-  _revealShowTimer = setTimeout(showRevealArrow, 750);
-}
-
-// ─── Reveal arrow ─────────────────────────────────────────────────────────────
-//
-// A fixed bottom-centre button shown 500 ms after the strike flash ends.
-// Click → smooth rAF scroll: spirit board (~2.5 s) → pause 1.5 s → findings
-// (~2.5 s). Cancelled by wheel / touch / keydown. Hides when findings scroll
-// into view. Respects prefers-reduced-motion by jumping straight to findings.
-//
-// Guard: programmatic scrolls set _revealScrolling = true so the mid-scroll
-// IntersectionObserver (pointerNearInput) cannot re-trigger the strike.
-
-/** @type {boolean} — true while our rAF scroll is running */
-var _revealScrolling = false;
-
-/** @type {number|null} — rAF handle so we can cancel the animation */
-var _revealRafId = null;
-
-/** @type {function|null} — stored cancel callback so user events can abort */
-var _revealCancelFn = null;
-
-/** @type {IntersectionObserver|null} — hides arrow when findings enter viewport */
-var _revealObserver = null;
-
-/** @type {number|null} — setTimeout id for the 500 ms fade-in delay */
-var _revealShowTimer = null;
-
-/**
- * showRevealArrow()
- * Called 500 ms after the strike flash ends. Fades the button in.
- */
-function showRevealArrow() {
-  const btn = document.getElementById('reveal-arrow');
-  if (!btn) return;
-  btn.hidden = false;
-  // rAF ensures the hidden=false paint happens before we add the visible class.
-  requestAnimationFrame(function () {
-    btn.classList.add('reveal-arrow--visible');
-  });
-
-  // Hide automatically when #findings-list scrolls into the viewport.
-  const findingsEl = document.getElementById('findings-list');
-  if (findingsEl && window.IntersectionObserver) {
-    _revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          _hideRevealArrow();
-        }
+      talkers.slice(0, 5).forEach(function (t) {
+        const row = document.createElement('div');
+        row.className = 'summary-talker';
+        const ipSpan = document.createElement('span');
+        ipSpan.textContent = t.ip;
+        const countSpan = document.createElement('span');
+        countSpan.textContent = t.count + ' pkts';
+        row.appendChild(ipSpan);
+        row.appendChild(countSpan);
+        talkSection.appendChild(row);
       });
-    }, { threshold: 0.15 });
-    _revealObserver.observe(findingsEl);
+
+      panel.appendChild(talkSection);
+    }
+
+    // Reveal panels.
+    const resultPanel = document.getElementById('result-panel');
+    if (resultPanel) resultPanel.hidden = false;
+    panel.hidden = false;
+
+    // Show the copy row.
+    const copyRow = document.querySelector('.copy-row');
+    if (copyRow) copyRow.hidden = false;
   }
-}
 
-/**
- * hideRevealArrow()
- * Fades the button out and cleans up observers/timers.
- */
-function _hideRevealArrow() {
-  const btn = document.getElementById('reveal-arrow');
-  if (btn) btn.classList.remove('reveal-arrow--visible');
+  // ─── showFindings (8.7) ───────────────────────────────────────────────────────
 
-  if (_revealObserver) {
-    _revealObserver.disconnect();
-    _revealObserver = null;
+  // Convert camelCase type name to spaced words: 'PortScan' → 'Port Scan'.
+  function _typeToLabel(type) {
+    return type.replace(/([A-Z])/g, ' $1').trim();
   }
-  if (_revealShowTimer !== null) {
-    clearTimeout(_revealShowTimer);
-    _revealShowTimer = null;
-  }
-}
 
-/**
- * resetRevealArrow()
- * Full reset: cancel any in-flight scroll, hide the button, clear all state.
- * Called by reset() when a new capture is loaded.
- */
-function resetRevealArrow() {
-  _cancelRevealScroll();
-  _hideRevealArrow();
+  function showFindings(findings) {
+    const list = document.getElementById('findings-list');
+    if (!list) return;
 
-  const btn = document.getElementById('reveal-arrow');
-  if (btn) {
-    btn.hidden = true;
-    btn.classList.remove('reveal-arrow--visible');
-  }
-}
-
-/**
- * _cancelRevealScroll()
- * Aborts a running rAF scroll and removes user-event listeners.
- */
-function _cancelRevealScroll() {
-  _revealScrolling = false;
-  if (_revealRafId !== null) {
-    cancelAnimationFrame(_revealRafId);
-    _revealRafId = null;
-  }
-  if (_revealCancelFn) {
-    _revealCancelFn();
-    _revealCancelFn = null;
-  }
-}
-
-/**
- * _easedScroll(startY, targetY, durationMs, onDone)
- * Animate window.scrollY from startY to targetY over durationMs using an
- * ease-in-out cubic. Calls onDone when finished or cancelled. Returns a cancel
- * function.
- */
-function _easedScroll(startY, targetY, durationMs, onDone) {
-  var startTime = null;
-  var cancelled = false;
-
-  function step(ts) {
-    if (cancelled) return;
-    if (startTime === null) startTime = ts;
-    var elapsed = ts - startTime;
-    var t = Math.min(elapsed / durationMs, 1);
-    // Cubic ease-in-out
-    var eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    window.scrollTo(0, startY + (targetY - startY) * eased);
-    if (t < 1) {
-      _revealRafId = requestAnimationFrame(step);
+    // Caption: quiet message if no findings, default hint otherwise.
+    if (!findings || findings.length === 0) {
+      setBoardCaption('No zones lit. The spirits are quiet.');
     } else {
-      _revealRafId = null;
-      if (onDone) onDone();
+      setBoardCaption('Zones light up where the analyzer found something.');
+    }
+
+    // Clear previous content.
+    while (list.firstChild) list.removeChild(list.firstChild);
+
+    // Peaceful capture — no findings.
+    if (!findings || findings.length === 0) {
+      const p = document.createElement('p');
+      p.textContent = generatePeacefulStory(state.summary);
+      p.className = 'peaceful-story';
+      list.appendChild(p);
+      list.hidden = false;
+      return;
+    }
+
+    let zoneActiveCount = 0;
+    findings.forEach(function (finding) {
+      const narratives = generateFindingStory(finding);
+
+      const card = document.createElement('div');
+      card.className = 'finding finding-card finding-card--' + (finding.severity || 'medium');
+      const title = document.createElement('h3');
+      title.textContent = _typeToLabel(finding.type || 'Unknown');
+      card.appendChild(title);
+
+      const badge = document.createElement('span');
+      badge.className = 'severity-badge';
+      badge.textContent = finding.severity || '';
+      card.appendChild(badge);
+
+      const storyP = document.createElement('p');
+      storyP.className = 'finding-story';
+      storyP.textContent = narratives.story;
+      card.appendChild(storyP);
+
+      const explP = document.createElement('p');
+      explP.className = 'finding-explanation';
+      const explLabel = document.createElement('span');
+      explLabel.className = 'finding-explanation-label';
+      explLabel.textContent = 'What really happened';
+      explP.appendChild(explLabel);
+      explP.appendChild(document.createTextNode(narratives.explanation));
+      card.appendChild(explP);
+
+      const tipP = document.createElement('p');
+      tipP.className = 'finding-tip';
+      const tipLabel = document.createElement('span');
+      tipLabel.className = 'finding-tip-label';
+      tipLabel.textContent = "Defender's tip";
+      tipP.appendChild(tipLabel);
+      tipP.appendChild(document.createTextNode(narratives.tip));
+      card.appendChild(tipP);
+
+      list.appendChild(card);
+
+      // Highlight the matching board zone with staggered fade-in.
+      const zoneName = FINDING_ZONES[finding.type];
+      if (zoneName) {
+        const zoneEl = document.querySelector('[data-zone="' + zoneName + '"]');
+        if (zoneEl && !zoneEl.classList.contains('board-zone--active')) {
+          zoneEl.style.transitionDelay = (zoneActiveCount * 150) + 'ms';
+          zoneEl.classList.add('board-zone--active');
+          zoneActiveCount++;
+        }
+      }
+    });
+
+    list.hidden = false;
+  }
+
+  // ─── _tensionComplete (8.5) ───────────────────────────────────────────────────
+
+  function _tensionComplete() {
+    if (state.phase !== 'summoning') return;
+
+    if (state.droneHandle) {
+      state.droneHandle.stop();
+      state.droneHandle = null;
+    }
+
+    setPhase('calm');
+    document.body.classList.add('parchment-mode');
+    showSummary(state.summary, generateSummaryStory(state.summary));
+
+    // If no high-severity findings exist, reveal medium (or no) findings now.
+    // High-severity findings are revealed only via the strike.
+    if (!state.strikeArmed) {
+      showFindings(state.findings);
     }
   }
 
-  _revealRafId = requestAnimationFrame(step);
+  // ─── _triggerStrike (8.9) ─────────────────────────────────────────────────────
 
-  return function cancel() {
-    cancelled = true;
+  function _triggerStrike() {
+    if (state.strikeFired) return;
+    state.strikeFired = true;
+
+    if (state.strikeTimer !== null) {
+      clearTimeout(state.strikeTimer);
+      state.strikeTimer = null;
+    }
+
+    setPhase('strike');
+
+    // playStrike handles the dead-air gap then calls onImpact ~550 ms later.
+    // All visuals and state changes that should feel simultaneous with the
+    // audio hit are deferred into the onImpact callback.
+    playStrike(function onImpact() {
+      triggerFlash();
+      setPlanchetteZone('critical');
+
+      setTimeout(function () {
+        showFindings(state.findings);
+      }, 300);
+
+      // Show the reveal arrow 500 ms after the ~120 ms flash ends (~620 ms total).
+      _revealShowTimer = setTimeout(showRevealArrow, 620);
+    });
+  }
+
+  // ─── Reveal arrow ─────────────────────────────────────────────────────────────
+  //
+  // A fixed bottom-centre button shown 500 ms after the strike flash ends.
+  // Click → smooth rAF scroll: spirit board (~2.5 s) → pause 1.5 s → findings
+  // (~2.5 s). Cancelled by wheel / touch / keydown. Hides when findings scroll
+  // into view. Respects prefers-reduced-motion by jumping straight to findings.
+  //
+  // Guard: programmatic scrolls set _revealScrolling = true so the mid-scroll
+  // IntersectionObserver (pointerNearInput) cannot re-trigger the strike.
+
+  /** @type {boolean} — true while our rAF scroll is running */
+  var _revealScrolling = false;
+
+  /** @type {number|null} — rAF handle so we can cancel the animation */
+  var _revealRafId = null;
+
+  /** @type {function|null} — stored cancel callback so user events can abort */
+  var _revealCancelFn = null;
+
+  /** @type {IntersectionObserver|null} — hides arrow when findings enter viewport */
+  var _revealObserver = null;
+
+  /** @type {number|null} — setTimeout id for the 500 ms fade-in delay */
+  var _revealShowTimer = null;
+
+  /**
+   * showRevealArrow()
+   * Called 500 ms after the strike flash ends. Fades the button in.
+   */
+  function showRevealArrow() {
+    const btn = document.getElementById('reveal-arrow');
+    if (!btn) return;
+    btn.hidden = false;
+    // rAF ensures the hidden=false paint happens before we add the visible class.
+    requestAnimationFrame(function () {
+      btn.classList.add('reveal-arrow--visible');
+    });
+
+    // Hide automatically when #findings-list scrolls into the viewport.
+    const findingsEl = document.getElementById('findings-list');
+    if (findingsEl && window.IntersectionObserver) {
+      _revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            _hideRevealArrow();
+          }
+        });
+      }, { threshold: 0.15 });
+      _revealObserver.observe(findingsEl);
+    }
+  }
+
+  /**
+   * hideRevealArrow()
+   * Fades the button out and cleans up observers/timers.
+   */
+  function _hideRevealArrow() {
+    const btn = document.getElementById('reveal-arrow');
+    if (btn) btn.classList.remove('reveal-arrow--visible');
+
+    if (_revealObserver) {
+      _revealObserver.disconnect();
+      _revealObserver = null;
+    }
+    if (_revealShowTimer !== null) {
+      clearTimeout(_revealShowTimer);
+      _revealShowTimer = null;
+    }
+  }
+
+  /**
+   * resetRevealArrow()
+   * Full reset: cancel any in-flight scroll, hide the button, clear all state.
+   * Called by reset() when a new capture is loaded.
+   */
+  function resetRevealArrow() {
+    _cancelRevealScroll();
+    _hideRevealArrow();
+
+    const btn = document.getElementById('reveal-arrow');
+    if (btn) {
+      btn.hidden = true;
+      btn.classList.remove('reveal-arrow--visible');
+    }
+  }
+
+  /**
+   * _cancelRevealScroll()
+   * Aborts a running rAF scroll and removes user-event listeners.
+   */
+  function _cancelRevealScroll() {
+    _revealScrolling = false;
     if (_revealRafId !== null) {
       cancelAnimationFrame(_revealRafId);
       _revealRafId = null;
     }
-  };
-}
-
-/**
- * onRevealArrowClick()
- * Handles the reveal arrow click.
- * - Reduced-motion: jump straight to #findings-list.
- * - Normal: board scroll (~2.5 s) → 1.5 s pause → findings scroll (~2.5 s).
- * Any wheel / touchstart / keydown cancels the animation.
- */
-function onRevealArrowClick() {
-  _hideRevealArrow();
-
-  const boardSection = document.querySelector('.board-section');
-  const findingsEl   = document.getElementById('findings-list');
-
-  // Jump straight for reduced-motion preference.
-  var prefersReduced = window.matchMedia &&
-                       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReduced) {
-    if (findingsEl) findingsEl.scrollIntoView({ behavior: 'auto', block: 'start' });
-    return;
-  }
-
-  // Wire up cancellation on user input.
-  function cancelHandler() {
-    _cancelRevealScroll();
-  }
-  window.addEventListener('wheel',      cancelHandler, { passive: true, once: true });
-  window.addEventListener('touchstart', cancelHandler, { passive: true, once: true });
-  window.addEventListener('keydown',    cancelHandler, { once: true });
-
-  // Store the cleanup so _cancelRevealScroll can remove listeners if JS triggers cancel.
-  _revealCancelFn = function () {
-    window.removeEventListener('wheel',      cancelHandler);
-    window.removeEventListener('touchstart', cancelHandler);
-    window.removeEventListener('keydown',    cancelHandler);
-  };
-
-  _revealScrolling = true;
-
-  var startY   = window.scrollY;
-  var boardY   = boardSection
-    ? boardSection.getBoundingClientRect().top + window.scrollY - 24
-    : startY;
-
-  // Phase 1: scroll to spirit board over 2500 ms.
-  _easedScroll(startY, boardY, 2500, function () {
-    if (!_revealScrolling) return;
-    // Phase 2: pause 1500 ms, then scroll to findings.
-    _revealRafId = null; // paused
-    var pauseTimer = setTimeout(function () {
-      if (!_revealScrolling) return;
-      var findingsY = findingsEl
-        ? findingsEl.getBoundingClientRect().top + window.scrollY - 16
-        : boardY;
-      // Phase 3: scroll to findings over 2500 ms.
-      _easedScroll(window.scrollY, findingsY, 2500, function () {
-        _revealScrolling = false;
-        if (_revealCancelFn) { _revealCancelFn(); _revealCancelFn = null; }
-      });
-    }, 1500);
-
-    // Allow the pause timer to be cancelled too.
-    var origCancel = _revealCancelFn;
-    _revealCancelFn = function () {
-      clearTimeout(pauseTimer);
-      if (origCancel) origCancel();
-    };
-  });
-}
-
-// ─── summon (8.3) ─────────────────────────────────────────────────────────────
-
-function summon(arrayBuffer) {
-  if (state.phase !== 'idle') return;
-
-  if (!arrayBuffer) {
-    showEmptyInputMessage();
-    return;
-  }
-
-  // Initialise audio on this user gesture.
-  initAudio();
-
-  // Parse the pcap file.
-  let parseResult;
-  try {
-    parseResult = parsePcap(arrayBuffer);
-  } catch (err) {
-    if (err && err.type === 'PCAPNG') {
-      showPcapngMessage();
-    } else {
-      showErrorMessage('The spirits cannot parse this file\u2026');
+    if (_revealCancelFn) {
+      _revealCancelFn();
+      _revealCancelFn = null;
     }
-    return;
   }
 
-  // Run analysis.
-  state.packets  = parseResult.packets;
-  state.summary  = buildSummary(state.packets, {
-    skipped:   parseResult.skipped,
-    truncated: parseResult.truncated
-  });
-  state.findings = runDetectors(state.packets);
+  /**
+   * _easedScroll(startY, targetY, durationMs, onDone)
+   * Animate window.scrollY from startY to targetY over durationMs using an
+   * ease-in-out cubic. Calls onDone when finished or cancelled. Returns a cancel
+   * function.
+   */
+  function _easedScroll(startY, targetY, durationMs, onDone) {
+    var startTime = null;
+    var cancelled = false;
 
-  state.strikeArmed  = state.findings.some(function (f) { return f.severity === 'high'; });
-  state.strikeFired  = false;
-  state.strikeTimer  = null;
+    function step(ts) {
+      if (cancelled) return;
+      if (startTime === null) startTime = ts;
+      var elapsed = ts - startTime;
+      var t = Math.min(elapsed / durationMs, 1);
+      // Cubic ease-in-out
+      var eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      window.scrollTo(0, startY + (targetY - startY) * eased);
+      if (t < 1) {
+        _revealRafId = requestAnimationFrame(step);
+      } else {
+        _revealRafId = null;
+        if (onDone) onDone();
+      }
+    }
 
-  setPhase('summoning');
+    _revealRafId = requestAnimationFrame(step);
 
-  // Walk the planchette through the first four zones.
-  const walkZones = ['recon', 'dns', 'cleartext', 'lateral'];
-  const stepMs    = 600;
-  walkZones.forEach(function (zone, i) {
-    setTimeout(function () { setPlanchetteZone(zone); }, i * stepMs);
-  });
-
-  // Rising drone for ~3 s.
-  state.droneHandle = playDrone(3);
-
-  // Transition to calm after 3 s.
-  setTimeout(_tensionComplete, 3000);
-}
-
-// ─── copySummary alias already defined above ──────────────────────────────────
-
-// ─── reset (8.10) ─────────────────────────────────────────────────────────────
-
-function reset() {
-  if (state.strikeTimer !== null) {
-    clearTimeout(state.strikeTimer);
+    return function cancel() {
+      cancelled = true;
+      if (_revealRafId !== null) {
+        cancelAnimationFrame(_revealRafId);
+        _revealRafId = null;
+      }
+    };
   }
-  if (state._pcapngTimer !== null) {
-    clearTimeout(state._pcapngTimer);
+
+  /**
+   * onRevealArrowClick()
+   * Handles the reveal arrow click.
+   * - Reduced-motion: jump straight to #findings-list.
+   * - Normal: board scroll (~2.5 s) → 1.5 s pause → findings scroll (~2.5 s).
+   * Any wheel / touchstart / keydown cancels the animation.
+   */
+  function onRevealArrowClick() {
+    _hideRevealArrow();
+
+    const boardSection = document.querySelector('.board-section');
+    const findingsEl = document.getElementById('findings-list');
+
+    // Jump straight for reduced-motion preference.
+    var prefersReduced = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      if (findingsEl) findingsEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+      return;
+    }
+
+    // Wire up cancellation on user input.
+    function cancelHandler() {
+      _cancelRevealScroll();
+    }
+    window.addEventListener('wheel', cancelHandler, { passive: true, once: true });
+    window.addEventListener('touchstart', cancelHandler, { passive: true, once: true });
+    window.addEventListener('keydown', cancelHandler, { once: true });
+
+    // Store the cleanup so _cancelRevealScroll can remove listeners if JS triggers cancel.
+    _revealCancelFn = function () {
+      window.removeEventListener('wheel', cancelHandler);
+      window.removeEventListener('touchstart', cancelHandler);
+      window.removeEventListener('keydown', cancelHandler);
+    };
+
+    _revealScrolling = true;
+
+    var startY = window.scrollY;
+    var boardY = boardSection
+      ? boardSection.getBoundingClientRect().top + window.scrollY - 24
+      : startY;
+
+    // Phase 1: scroll to spirit board over 2500 ms.
+    _easedScroll(startY, boardY, 2500, function () {
+      if (!_revealScrolling) return;
+      // Phase 2: pause 1500 ms, then scroll to findings.
+      _revealRafId = null; // paused
+      var pauseTimer = setTimeout(function () {
+        if (!_revealScrolling) return;
+        var findingsY = findingsEl
+          ? findingsEl.getBoundingClientRect().top + window.scrollY - 16
+          : boardY;
+        // Phase 3: scroll to findings over 2500 ms.
+        _easedScroll(window.scrollY, findingsY, 2500, function () {
+          _revealScrolling = false;
+          if (_revealCancelFn) { _revealCancelFn(); _revealCancelFn = null; }
+        });
+      }, 1500);
+
+      // Allow the pause timer to be cancelled too.
+      var origCancel = _revealCancelFn;
+      _revealCancelFn = function () {
+        clearTimeout(pauseTimer);
+        if (origCancel) origCancel();
+      };
+    });
+  }
+
+  // ─── summon (8.3) ─────────────────────────────────────────────────────────────
+
+  function summon(arrayBuffer) {
+    if (state.phase !== 'idle') return;
+
+    if (!arrayBuffer) {
+      showEmptyInputMessage();
+      return;
+    }
+
+    // Initialise audio on this user gesture.
+    initAudio();
+
+    // Parse the pcap file.
+    let parseResult;
+    try {
+      parseResult = parsePcap(arrayBuffer);
+    } catch (err) {
+      if (err && err.type === 'PCAPNG') {
+        showPcapngMessage();
+      } else {
+        showErrorMessage('The spirits cannot parse this file\u2026');
+      }
+      return;
+    }
+
+    // Run analysis.
+    state.packets = parseResult.packets;
+    state.summary = buildSummary(state.packets, {
+      skipped: parseResult.skipped,
+      truncated: parseResult.truncated
+    });
+    state.findings = runDetectors(state.packets);
+
+    state.strikeArmed = state.findings.some(function (f) { return f.severity === 'high'; });
+    state.strikeFired = false;
+    state.strikeTimer = null;
+
+    setPhase('summoning');
+
+    // Walk the planchette through the first four zones.
+    const walkZones = ['recon', 'dns', 'cleartext', 'lateral'];
+    const stepMs = 600;
+    walkZones.forEach(function (zone, i) {
+      setTimeout(function () { setPlanchetteZone(zone); }, i * stepMs);
+    });
+
+    // Rising drone for ~3 s.
+    state.droneHandle = playDrone(3);
+
+    // Transition to calm after 3 s.
+    setTimeout(_tensionComplete, 3000);
+  }
+
+  // ─── copySummary alias already defined above ──────────────────────────────────
+
+  // ─── reset (8.10) ─────────────────────────────────────────────────────────────
+
+  function reset() {
+    if (state.strikeTimer !== null) {
+      clearTimeout(state.strikeTimer);
+    }
+    if (state._pcapngTimer !== null) {
+      clearTimeout(state._pcapngTimer);
+      state._pcapngTimer = null;
+    }
+    if (state._errorTimer !== null) {
+      clearTimeout(state._errorTimer);
+      state._errorTimer = null;
+    }
+    stopAll();
+
+    // Reset the reveal arrow and any in-flight scroll.
+    resetRevealArrow();
+
+    // Reset state.
+    state.phase = 'idle';
+    state.packets = null;
+    state.summary = null;
+    state.findings = [];
+    state.droneHandle = null;
+    state.strikeArmed = false;
+    state.strikeTimer = null;
+    state.strikeFired = false;
+    state._pendingBuffer = null;
     state._pcapngTimer = null;
-  }
-  if (state._errorTimer !== null) {
-    clearTimeout(state._errorTimer);
     state._errorTimer = null;
-  }
-  stopAll();
 
-  // Reset the reveal arrow and any in-flight scroll.
-  resetRevealArrow();
+    document.body.dataset.phase = 'idle';
+    document.body.classList.remove('parchment-mode');
+    document.body.classList.remove('strike-flash', 'strike-shake');
 
-  // Reset state.
-  state.phase        = 'idle';
-  state.packets      = null;
-  state.summary      = null;
-  state.findings     = [];
-  state.droneHandle  = null;
-  state.strikeArmed  = false;
-  state.strikeTimer  = null;
-  state.strikeFired  = false;
-  state._pendingBuffer = null;
-  state._pcapngTimer = null;
-  state._errorTimer  = null;
+    // Hide result panels.
+    const toHide = ['result-panel', 'summary-panel', 'findings-list',
+      'pcapng-msg', 'error-msg', 'hidden-finding', 'empty-input-msg'];
+    toHide.forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.hidden = true;
+    });
 
-  document.body.dataset.phase = 'idle';
-  document.body.classList.remove('parchment-mode');
-  document.body.classList.remove('invert-flash');
+    // Hide the copy row.
+    const copyRow = document.querySelector('.copy-row');
+    if (copyRow) copyRow.hidden = true;
 
-  // Hide result panels.
-  const toHide = ['result-panel', 'summary-panel', 'findings-list',
-                   'pcapng-msg', 'error-msg', 'hidden-finding', 'empty-input-msg'];
-  toHide.forEach(function (id) {
-    const el = document.getElementById(id);
-    if (el) el.hidden = true;
-  });
+    // Clear dynamic content.
+    const findingsList = document.getElementById('findings-list');
+    if (findingsList) {
+      while (findingsList.firstChild) findingsList.removeChild(findingsList.firstChild);
+    }
+    const summaryPanel = document.getElementById('summary-panel');
+    if (summaryPanel) {
+      while (summaryPanel.firstChild) summaryPanel.removeChild(summaryPanel.firstChild);
+    }
 
-  // Hide the copy row.
-  const copyRow = document.querySelector('.copy-row');
-  if (copyRow) copyRow.hidden = true;
+    // Remove active highlights from all board zones.
+    const zones = document.querySelectorAll('[data-zone]');
+    zones.forEach(function (z) {
+      z.classList.remove('board-zone--active');
+      z.style.transitionDelay = '';
+    });
+    setBoardCaption('Zones light up where the analyzer found something.');
 
-  // Clear dynamic content.
-  const findingsList = document.getElementById('findings-list');
-  if (findingsList) {
-    while (findingsList.firstChild) findingsList.removeChild(findingsList.firstChild);
-  }
-  const summaryPanel = document.getElementById('summary-panel');
-  if (summaryPanel) {
-    while (summaryPanel.firstChild) summaryPanel.removeChild(summaryPanel.firstChild);
-  }
+    // Move planchette back to starting position.
+    setPlanchetteZone('recon');
 
-  // Remove active highlights from all board zones.
-  const zones = document.querySelectorAll('[data-zone]');
-  zones.forEach(function (z) {
-    z.classList.remove('board-zone--active');
-    z.style.transitionDelay = '';
-  });
-  setBoardCaption('Zones light up where the analyzer found something.');
+    // Allow the same file to be re-selected.
+    const fileInput = document.getElementById('file-input');
+    if (fileInput) fileInput.value = '';
 
-  // Move planchette back to starting position.
-  setPlanchetteZone('recon');
+    // Hide copy confirmation.
+    const copyConfirm = document.getElementById('copy-confirm');
+    if (copyConfirm) copyConfirm.hidden = true;
 
-  // Allow the same file to be re-selected.
-  const fileInput = document.getElementById('file-input');
-  if (fileInput) fileInput.value = '';
-
-  // Hide copy confirmation.
-  const copyConfirm = document.getElementById('copy-confirm');
-  if (copyConfirm) copyConfirm.hidden = true;
-
-  // Reset drop-zone label to default text.
-  _resetDropZoneLabel();
-}
-
-// ─── Drop-zone label helper ────────────────────────────────────────────────────
-
-function _resetDropZoneLabel() {
-  // Restore the original label text if it was modified by a sample load.
-  const dropLabel = document.querySelector('.drop-zone__label');
-  if (!dropLabel) return;
-  // Rebuild the original label content.
-  while (dropLabel.firstChild) dropLabel.removeChild(dropLabel.firstChild);
-
-  const textNode = document.createTextNode('Drop your ');
-  dropLabel.appendChild(textNode);
-
-  const extSpan = document.createElement('span');
-  extSpan.className   = 'drop-zone__ext';
-  extSpan.textContent = '.pcap';
-  dropLabel.appendChild(extSpan);
-
-  dropLabel.appendChild(document.createTextNode(' file here, or '));
-
-  const linkSpan = document.createElement('span');
-  linkSpan.className   = 'drop-zone__link';
-  linkSpan.textContent = 'browse\u2026';
-  dropLabel.appendChild(linkSpan);
-
-  // Re-append the file input (it was inside the label originally).
-  const fileInput = document.getElementById('file-input');
-  if (fileInput) dropLabel.appendChild(fileInput);
-}
-
-// ─── loadSampleCapture (8.11) ─────────────────────────────────────────────────
-
-function loadSampleCapture(name, buffer) {
-  // If a previous analysis is in progress, reset cleanly before starting a new one.
-  if (state.phase !== 'idle') {
-    reset();
+    // Reset drop-zone label to default text.
+    _resetDropZoneLabel();
   }
 
-  initAudio();
+  // ─── Drop-zone label helper ────────────────────────────────────────────────────
 
-  // Show the sample name in the drop-zone label.
-  const dropLabel = document.querySelector('.drop-zone__label');
-  if (dropLabel) {
+  function _resetDropZoneLabel() {
+    // Restore the original label text if it was modified by a sample load.
+    const dropLabel = document.querySelector('.drop-zone__label');
+    if (!dropLabel) return;
+    // Rebuild the original label content.
     while (dropLabel.firstChild) dropLabel.removeChild(dropLabel.firstChild);
 
-    const nameSpan = document.createElement('span');
-    nameSpan.textContent = name + ' loaded';
-    dropLabel.appendChild(nameSpan);
+    const textNode = document.createTextNode('Drop your ');
+    dropLabel.appendChild(textNode);
 
-    // Count packets without throwing.
-    try {
-      const parsed = parsePcap(buffer);
-      const countSpan = document.createElement('span');
-      countSpan.textContent = ' (' + parsed.packets.length + ' packets)';
-      dropLabel.appendChild(countSpan);
-    } catch (_) {}
+    const extSpan = document.createElement('span');
+    extSpan.className = 'drop-zone__ext';
+    extSpan.textContent = '.pcap';
+    dropLabel.appendChild(extSpan);
+
+    dropLabel.appendChild(document.createTextNode(' file here, or '));
+
+    const linkSpan = document.createElement('span');
+    linkSpan.className = 'drop-zone__link';
+    linkSpan.textContent = 'browse\u2026';
+    dropLabel.appendChild(linkSpan);
+
+    // Re-append the file input (it was inside the label originally).
+    const fileInput = document.getElementById('file-input');
+    if (fileInput) dropLabel.appendChild(fileInput);
   }
 
-  state._pendingBuffer = buffer;
-  summon(buffer);
-}
+  // ─── loadSampleCapture (8.11) ─────────────────────────────────────────────────
 
-// ─── File-load helpers (8.2) ──────────────────────────────────────────────────
+  function loadSampleCapture(name, buffer) {
+    // If a previous analysis is in progress, reset cleanly before starting a new one.
+    if (state.phase !== 'idle') {
+      reset();
+    }
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+    initAudio();
 
-function _readFileAsBuffer(file) {
-  if (file.size > MAX_FILE_SIZE) {
-    showErrorMessage('The spirits are overwhelmed\u2026 Please use a file under 5\u00a0MB.');
-    return;
-  }
-  // If a previous analysis is running, reset before loading a new file.
-  if (state.phase !== 'idle') {
-    reset();
-  }
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    state._pendingBuffer = e.target.result;
-    summon(e.target.result);
-  };
-  reader.onerror = function () {
-    showErrorMessage('The ether rejects this offering\u2026 The file could not be read.');
-  };
-  reader.readAsArrayBuffer(file);
-}
+    // Show the sample name in the drop-zone label.
+    const dropLabel = document.querySelector('.drop-zone__label');
+    if (dropLabel) {
+      while (dropLabel.firstChild) dropLabel.removeChild(dropLabel.firstChild);
 
-// ─── DOMContentLoaded — wire all events ──────────────────────────────────────
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = name + ' loaded';
+      dropLabel.appendChild(nameSpan);
 
-document.addEventListener('DOMContentLoaded', function () {
+      // Count packets without throwing.
+      try {
+        const parsed = parsePcap(buffer);
+        const countSpan = document.createElement('span');
+        countSpan.textContent = ' (' + parsed.packets.length + ' packets)';
+        dropLabel.appendChild(countSpan);
+      } catch (_) { }
+    }
 
-  // Set initial planchette position (recon zone) so it's not stuck at 0,0.
-  setPlanchetteZone('recon');
-
-  // ── File input (8.2) ────────────────────────────────────────────────────────
-  const fileInput = document.getElementById('file-input');
-  if (fileInput) {
-    fileInput.addEventListener('change', function () {
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) return;
-      _readFileAsBuffer(file);
-    });
+    state._pendingBuffer = buffer;
+    summon(buffer);
   }
 
-  // ── Drag-and-drop on drop-zone (8.2) ────────────────────────────────────────
-  const dropZone = document.getElementById('drop-zone');
-  if (dropZone) {
-    dropZone.addEventListener('dragenter', function (e) {
-      e.preventDefault();
-      dropZone.classList.add('drag-over');
-    });
-    dropZone.addEventListener('dragover', function (e) {
-      e.preventDefault();
-      dropZone.classList.add('drag-over');
-    });
-    dropZone.addEventListener('dragleave', function () {
-      dropZone.classList.remove('drag-over');
-    });
-    dropZone.addEventListener('drop', function (e) {
-      e.preventDefault();
-      dropZone.classList.remove('drag-over');
-      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (!file) return;
-      _readFileAsBuffer(file);
-    });
+  // ─── File-load helpers (8.2) ──────────────────────────────────────────────────
 
-    // Keyboard activation: Enter or Space → trigger file input click (8.2).
-    dropZone.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
+  const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+  function _readFileAsBuffer(file) {
+    if (file.size > MAX_FILE_SIZE) {
+      showErrorMessage('The spirits are overwhelmed\u2026 Please use a file under 5\u00a0MB.');
+      return;
+    }
+    // If a previous analysis is running, reset before loading a new file.
+    if (state.phase !== 'idle') {
+      reset();
+    }
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      state._pendingBuffer = e.target.result;
+      summon(e.target.result);
+    };
+    reader.onerror = function () {
+      showErrorMessage('The ether rejects this offering\u2026 The file could not be read.');
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // ─── DOMContentLoaded — wire all events ──────────────────────────────────────
+
+  document.addEventListener('DOMContentLoaded', function () {
+
+    // Set initial planchette position (recon zone) so it's not stuck at 0,0.
+    setPlanchetteZone('recon');
+
+    // ── File input (8.2) ────────────────────────────────────────────────────────
+    const fileInput = document.getElementById('file-input');
+    if (fileInput) {
+      fileInput.addEventListener('change', function () {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        _readFileAsBuffer(file);
+      });
+    }
+
+    // ── Drag-and-drop on drop-zone (8.2) ────────────────────────────────────────
+    const dropZone = document.getElementById('drop-zone');
+    if (dropZone) {
+      dropZone.addEventListener('dragenter', function (e) {
         e.preventDefault();
-        const fi = document.getElementById('file-input');
-        if (fi) fi.click();
-      }
-    });
+        dropZone.classList.add('drag-over');
+      });
+      dropZone.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+      });
+      dropZone.addEventListener('dragleave', function () {
+        dropZone.classList.remove('drag-over');
+      });
+      dropZone.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        _readFileAsBuffer(file);
+      });
 
-    // Pointer near drop zone triggers strike when in calm phase.
-    dropZone.addEventListener('pointermove', pointerNearInput);
-  }
+      // Keyboard activation: Enter or Space → trigger file input click (8.2).
+      dropZone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const fi = document.getElementById('file-input');
+          if (fi) fi.click();
+        }
+      });
 
-  // ── Summon button ────────────────────────────────────────────────────────────
-  const summonBtn = document.getElementById('summon-btn');
-  if (summonBtn) {
-    summonBtn.addEventListener('click', function () {
-      initAudio();
-      if (state._pendingBuffer) {
-        summon(state._pendingBuffer);
-      } else {
-        showEmptyInputMessage();
-      }
-    });
-  }
+      // Pointer near drop zone triggers strike when in calm phase.
+      dropZone.addEventListener('pointermove', pointerNearInput);
+    }
 
-  // ── Copy Summary button ───────────────────────────────────────────────────────
-  const copySummaryBtn = document.getElementById('copy-summary-btn');
-  if (copySummaryBtn) {
-    copySummaryBtn.addEventListener('click', copySummary);
-  }
+    // ── Summon button ────────────────────────────────────────────────────────────
+    const summonBtn = document.getElementById('summon-btn');
+    if (summonBtn) {
+      summonBtn.addEventListener('click', function () {
+        initAudio();
+        if (state._pendingBuffer) {
+          summon(state._pendingBuffer);
+        } else {
+          showEmptyInputMessage();
+        }
+      });
+    }
 
-  // ── Reset button ──────────────────────────────────────────────────────────────
-  const resetBtn = document.getElementById('reset-btn');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', reset);
-  }
+    // ── Copy Summary button ───────────────────────────────────────────────────────
+    const copySummaryBtn = document.getElementById('copy-summary-btn');
+    if (copySummaryBtn) {
+      copySummaryBtn.addEventListener('click', copySummary);
+    }
 
-  // ── Mute toggle ───────────────────────────────────────────────────────────────
-  const muteBtn = document.getElementById('mute-btn');
-  if (muteBtn) {
-    muteBtn.addEventListener('click', function () {
-      const isMuted = muteBtn.getAttribute('aria-pressed') === 'true';
-      setMute(!isMuted);
-      muteBtn.textContent = isMuted ? '🔊 Mute' : '🔇 Unmute';
-      muteBtn.setAttribute('aria-pressed', String(!isMuted));
-      muteBtn.setAttribute('aria-label', isMuted ? 'Mute audio' : 'Unmute audio');
-    });
-  }
+    // ── Reset button ──────────────────────────────────────────────────────────────
+    const resetBtn = document.getElementById('reset-btn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', reset);
+    }
 
-  // ── Reveal arrow ──────────────────────────────────────────────────────────────
-  const revealArrow = document.getElementById('reveal-arrow');
-  if (revealArrow) {
-    revealArrow.addEventListener('click', onRevealArrowClick);
-  }
+    // ── Mute toggle ───────────────────────────────────────────────────────────────
+    const muteBtn = document.getElementById('mute-btn');
+    if (muteBtn) {
+      muteBtn.addEventListener('click', function () {
+        const isMuted = muteBtn.getAttribute('aria-pressed') === 'true';
+        setMute(!isMuted);
+        muteBtn.textContent = isMuted ? '🔊 Mute' : '🔇 Unmute';
+        muteBtn.setAttribute('aria-pressed', String(!isMuted));
+        muteBtn.setAttribute('aria-label', isMuted ? 'Mute audio' : 'Unmute audio');
+      });
+    }
 
-  // ── Sample capture buttons (8.11) ─────────────────────────────────────────────
-  const sampleQuiet = document.getElementById('sample-quiet');
-  if (sampleQuiet) {
-    sampleQuiet.addEventListener('click', function () {
-      loadSampleCapture('The Quiet House', generateQuietHouseCapture());
-    });
-  }
+    // ── Reveal arrow ──────────────────────────────────────────────────────────────
+    const revealArrow = document.getElementById('reveal-arrow');
+    if (revealArrow) {
+      revealArrow.addEventListener('click', onRevealArrowClick);
+    }
 
-  const sampleKnocking = document.getElementById('sample-knocking');
-  if (sampleKnocking) {
-    sampleKnocking.addEventListener('click', function () {
-      loadSampleCapture('The Knocking Visitor', generateKnockingVisitorCapture());
-    });
-  }
+    // ── Sample capture buttons (8.11) ─────────────────────────────────────────────
+    const sampleQuiet = document.getElementById('sample-quiet');
+    if (sampleQuiet) {
+      sampleQuiet.addEventListener('click', function () {
+        loadSampleCapture('The Quiet House', generateQuietHouseCapture());
+      });
+    }
 
-  const sampleWhispering = document.getElementById('sample-whispering');
-  if (sampleWhispering) {
-    sampleWhispering.addEventListener('click', function () {
-      loadSampleCapture('The Whispering Wire', generateWhisperingWireCapture());
-    });
-  }
+    const sampleKnocking = document.getElementById('sample-knocking');
+    if (sampleKnocking) {
+      sampleKnocking.addEventListener('click', function () {
+        loadSampleCapture('The Knocking Visitor', generateKnockingVisitorCapture());
+      });
+    }
 
-});
+    const sampleWhispering = document.getElementById('sample-whispering');
+    if (sampleWhispering) {
+      sampleWhispering.addEventListener('click', function () {
+        loadSampleCapture('The Whispering Wire', generateWhisperingWireCapture());
+      });
+    }
+
+  });
