@@ -2,7 +2,8 @@
 
 ## Introduction
 
-The **Reveal Arrow** feature adds a fixed-position, circular scroll-guide button to Packet Séance. After the strike fires (the 250 ms color-inversion flash that reveals a critical finding), the arrow fades in and offers the user a guided, animated scroll: first to the spirit board so the highlighted zones are visible, then to the findings section. The arrow disappears once the findings section enters the viewport. Under `prefers-reduced-motion`, the animation is replaced with an instant scroll. The feature must not create any new path that re-fires the strike, and it must clean up completely when `reset()` is called.
+The **Reveal Arrow** feature adds a fixed-position, circular scroll-guide button to Packet Séance. After the strike fires (the 250 ms color-inversion flash that reveals a critical finding), the arrow fades in and offers the user a guided, animated scroll: first to the spirit board so the highlighted zones are visible, then to the findings section. The arrow disappears once the findings section enters the viewport. Under `prefers-reduced-motion`, the animation is replaced with an instant scroll. The feature must not create any new path that re-fires the strike, and it must clean up completely when `reset()` is called. 
+"WHEN the strike has fired, THEN a reveal arrow SHALL appear and scroll the user through the board to the findings."
 
 ## Glossary
 

@@ -146,6 +146,8 @@ function triggerFlash() {
 // ─── Pointer proximity — immediate strike trigger ─────────────────────────────
 
 function pointerNearInput() {
+  // Ignore proximity events fired during our own programmatic scroll.
+  if (_revealScrolling) return;
   if (state.strikeArmed && !state.strikeFired && state.phase === 'calm') {
     _triggerStrike();
   }
@@ -412,6 +414,217 @@ function _triggerStrike() {
   setTimeout(function () {
     showFindings(state.findings);
   }, 300);
+
+  // Show the reveal arrow 500 ms after the 250 ms flash ends (750 ms total).
+  _revealShowTimer = setTimeout(showRevealArrow, 750);
+}
+
+// ─── Reveal arrow ─────────────────────────────────────────────────────────────
+//
+// A fixed bottom-centre button shown 500 ms after the strike flash ends.
+// Click → smooth rAF scroll: spirit board (~2.5 s) → pause 1.5 s → findings
+// (~2.5 s). Cancelled by wheel / touch / keydown. Hides when findings scroll
+// into view. Respects prefers-reduced-motion by jumping straight to findings.
+//
+// Guard: programmatic scrolls set _revealScrolling = true so the mid-scroll
+// IntersectionObserver (pointerNearInput) cannot re-trigger the strike.
+
+/** @type {boolean} — true while our rAF scroll is running */
+var _revealScrolling = false;
+
+/** @type {number|null} — rAF handle so we can cancel the animation */
+var _revealRafId = null;
+
+/** @type {function|null} — stored cancel callback so user events can abort */
+var _revealCancelFn = null;
+
+/** @type {IntersectionObserver|null} — hides arrow when findings enter viewport */
+var _revealObserver = null;
+
+/** @type {number|null} — setTimeout id for the 500 ms fade-in delay */
+var _revealShowTimer = null;
+
+/**
+ * showRevealArrow()
+ * Called 500 ms after the strike flash ends. Fades the button in.
+ */
+function showRevealArrow() {
+  const btn = document.getElementById('reveal-arrow');
+  if (!btn) return;
+  btn.hidden = false;
+  // rAF ensures the hidden=false paint happens before we add the visible class.
+  requestAnimationFrame(function () {
+    btn.classList.add('reveal-arrow--visible');
+  });
+
+  // Hide automatically when #findings-list scrolls into the viewport.
+  const findingsEl = document.getElementById('findings-list');
+  if (findingsEl && window.IntersectionObserver) {
+    _revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          _hideRevealArrow();
+        }
+      });
+    }, { threshold: 0.15 });
+    _revealObserver.observe(findingsEl);
+  }
+}
+
+/**
+ * hideRevealArrow()
+ * Fades the button out and cleans up observers/timers.
+ */
+function _hideRevealArrow() {
+  const btn = document.getElementById('reveal-arrow');
+  if (btn) btn.classList.remove('reveal-arrow--visible');
+
+  if (_revealObserver) {
+    _revealObserver.disconnect();
+    _revealObserver = null;
+  }
+  if (_revealShowTimer !== null) {
+    clearTimeout(_revealShowTimer);
+    _revealShowTimer = null;
+  }
+}
+
+/**
+ * resetRevealArrow()
+ * Full reset: cancel any in-flight scroll, hide the button, clear all state.
+ * Called by reset() when a new capture is loaded.
+ */
+function resetRevealArrow() {
+  _cancelRevealScroll();
+  _hideRevealArrow();
+
+  const btn = document.getElementById('reveal-arrow');
+  if (btn) {
+    btn.hidden = true;
+    btn.classList.remove('reveal-arrow--visible');
+  }
+}
+
+/**
+ * _cancelRevealScroll()
+ * Aborts a running rAF scroll and removes user-event listeners.
+ */
+function _cancelRevealScroll() {
+  _revealScrolling = false;
+  if (_revealRafId !== null) {
+    cancelAnimationFrame(_revealRafId);
+    _revealRafId = null;
+  }
+  if (_revealCancelFn) {
+    _revealCancelFn();
+    _revealCancelFn = null;
+  }
+}
+
+/**
+ * _easedScroll(startY, targetY, durationMs, onDone)
+ * Animate window.scrollY from startY to targetY over durationMs using an
+ * ease-in-out cubic. Calls onDone when finished or cancelled. Returns a cancel
+ * function.
+ */
+function _easedScroll(startY, targetY, durationMs, onDone) {
+  var startTime = null;
+  var cancelled = false;
+
+  function step(ts) {
+    if (cancelled) return;
+    if (startTime === null) startTime = ts;
+    var elapsed = ts - startTime;
+    var t = Math.min(elapsed / durationMs, 1);
+    // Cubic ease-in-out
+    var eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    window.scrollTo(0, startY + (targetY - startY) * eased);
+    if (t < 1) {
+      _revealRafId = requestAnimationFrame(step);
+    } else {
+      _revealRafId = null;
+      if (onDone) onDone();
+    }
+  }
+
+  _revealRafId = requestAnimationFrame(step);
+
+  return function cancel() {
+    cancelled = true;
+    if (_revealRafId !== null) {
+      cancelAnimationFrame(_revealRafId);
+      _revealRafId = null;
+    }
+  };
+}
+
+/**
+ * onRevealArrowClick()
+ * Handles the reveal arrow click.
+ * - Reduced-motion: jump straight to #findings-list.
+ * - Normal: board scroll (~2.5 s) → 1.5 s pause → findings scroll (~2.5 s).
+ * Any wheel / touchstart / keydown cancels the animation.
+ */
+function onRevealArrowClick() {
+  _hideRevealArrow();
+
+  const boardSection = document.querySelector('.board-section');
+  const findingsEl   = document.getElementById('findings-list');
+
+  // Jump straight for reduced-motion preference.
+  var prefersReduced = window.matchMedia &&
+                       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced) {
+    if (findingsEl) findingsEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+    return;
+  }
+
+  // Wire up cancellation on user input.
+  function cancelHandler() {
+    _cancelRevealScroll();
+  }
+  window.addEventListener('wheel',      cancelHandler, { passive: true, once: true });
+  window.addEventListener('touchstart', cancelHandler, { passive: true, once: true });
+  window.addEventListener('keydown',    cancelHandler, { once: true });
+
+  // Store the cleanup so _cancelRevealScroll can remove listeners if JS triggers cancel.
+  _revealCancelFn = function () {
+    window.removeEventListener('wheel',      cancelHandler);
+    window.removeEventListener('touchstart', cancelHandler);
+    window.removeEventListener('keydown',    cancelHandler);
+  };
+
+  _revealScrolling = true;
+
+  var startY   = window.scrollY;
+  var boardY   = boardSection
+    ? boardSection.getBoundingClientRect().top + window.scrollY - 24
+    : startY;
+
+  // Phase 1: scroll to spirit board over 2500 ms.
+  _easedScroll(startY, boardY, 2500, function () {
+    if (!_revealScrolling) return;
+    // Phase 2: pause 1500 ms, then scroll to findings.
+    _revealRafId = null; // paused
+    var pauseTimer = setTimeout(function () {
+      if (!_revealScrolling) return;
+      var findingsY = findingsEl
+        ? findingsEl.getBoundingClientRect().top + window.scrollY - 16
+        : boardY;
+      // Phase 3: scroll to findings over 2500 ms.
+      _easedScroll(window.scrollY, findingsY, 2500, function () {
+        _revealScrolling = false;
+        if (_revealCancelFn) { _revealCancelFn(); _revealCancelFn = null; }
+      });
+    }, 1500);
+
+    // Allow the pause timer to be cancelled too.
+    var origCancel = _revealCancelFn;
+    _revealCancelFn = function () {
+      clearTimeout(pauseTimer);
+      if (origCancel) origCancel();
+    };
+  });
 }
 
 // ─── summon (8.3) ─────────────────────────────────────────────────────────────
@@ -485,6 +698,9 @@ function reset() {
     state._errorTimer = null;
   }
   stopAll();
+
+  // Reset the reveal arrow and any in-flight scroll.
+  resetRevealArrow();
 
   // Reset state.
   state.phase        = 'idle';
@@ -720,6 +936,12 @@ document.addEventListener('DOMContentLoaded', function () {
       muteBtn.setAttribute('aria-pressed', String(!isMuted));
       muteBtn.setAttribute('aria-label', isMuted ? 'Mute audio' : 'Unmute audio');
     });
+  }
+
+  // ── Reveal arrow ──────────────────────────────────────────────────────────────
+  const revealArrow = document.getElementById('reveal-arrow');
+  if (revealArrow) {
+    revealArrow.addEventListener('click', onRevealArrowClick);
   }
 
   // ── Sample capture buttons (8.11) ─────────────────────────────────────────────
