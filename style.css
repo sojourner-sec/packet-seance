@@ -293,7 +293,7 @@ body.parchment-mode .app-title {
 }
 
 .app-main {
-  max-width: 860px;
+  max-width: 1000px;
   margin: 0 auto;
   padding: var(--space-lg) var(--space-md) var(--space-xl);
   display: flex;
@@ -626,14 +626,16 @@ body.parchment-mode .btn--sample:hover {
    ═══════════════════════════════════════════════════════════════════════════ */
 .board-section {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
 }
 
 #spirit-board {
   position: relative;
   width: 100%;
-  max-width: 640px;
-  aspect-ratio: 4 / 2.5;
+  max-width: 980px;
+  aspect-ratio: 680 / 440;
   /* Thicker double-rule border — outer subtle ring + inner brass rule */
   border: 3px solid var(--brass-dark);
   outline: 2px solid var(--border-subtle);
@@ -1313,6 +1315,11 @@ body[data-phase="strike"] .finding--surface {
     bottom: var(--space-sm);
     right: var(--space-sm);
   }
+
+  /* Hide numbers row when arcs would be too small to read at narrow widths */
+  .board-numbers-band {
+    display: none;
+  }
 }
 
 
@@ -1404,5 +1411,239 @@ body.parchment-mode #reveal-arrow:hover {
   #reveal-arrow {
     animation: none;
     transition: opacity 0ms;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CANDLELIGHT FLICKER — slow irregular glow on the board edges
+   Not a strobe: opacity varies ±12%, period ~4-7 s, random-looking via
+   multi-step keyframe with prime-number offsets.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@keyframes candle-flicker {
+   0%  { box-shadow:
+           0 0 0 6px #0d0a05,
+           0 0 0 8px var(--brass-dark),
+           0 10px 40px rgba(0,0,0,0.85),
+           inset 0 0 80px rgba(0,0,0,0.55),
+           inset 0 0 20px rgba(0,0,0,0.6),
+           0 0 32px rgba(201,146,42,0.09); }
+  13%  { box-shadow:
+           0 0 0 6px #0d0a05,
+           0 0 0 8px var(--brass-dark),
+           0 10px 40px rgba(0,0,0,0.85),
+           inset 0 0 80px rgba(0,0,0,0.55),
+           inset 0 0 20px rgba(0,0,0,0.6),
+           0 0 46px rgba(201,146,42,0.17); }
+  27%  { box-shadow:
+           0 0 0 6px #0d0a05,
+           0 0 0 8px var(--brass-dark),
+           0 10px 40px rgba(0,0,0,0.85),
+           inset 0 0 80px rgba(0,0,0,0.55),
+           inset 0 0 20px rgba(0,0,0,0.6),
+           0 0 28px rgba(201,146,42,0.07); }
+  41%  { box-shadow:
+           0 0 0 6px #0d0a05,
+           0 0 0 8px var(--brass-dark),
+           0 10px 40px rgba(0,0,0,0.85),
+           inset 0 0 80px rgba(0,0,0,0.55),
+           inset 0 0 20px rgba(0,0,0,0.6),
+           0 0 54px rgba(201,146,42,0.19); }
+  58%  { box-shadow:
+           0 0 0 6px #0d0a05,
+           0 0 0 8px var(--brass-dark),
+           0 10px 40px rgba(0,0,0,0.85),
+           inset 0 0 80px rgba(0,0,0,0.55),
+           inset 0 0 20px rgba(0,0,0,0.6),
+           0 0 36px rgba(201,146,42,0.11); }
+  73%  { box-shadow:
+           0 0 0 6px #0d0a05,
+           0 0 0 8px var(--brass-dark),
+           0 10px 40px rgba(0,0,0,0.85),
+           inset 0 0 80px rgba(0,0,0,0.55),
+           inset 0 0 20px rgba(0,0,0,0.6),
+           0 0 50px rgba(201,146,42,0.16); }
+  89%  { box-shadow:
+           0 0 0 6px #0d0a05,
+           0 0 0 8px var(--brass-dark),
+           0 10px 40px rgba(0,0,0,0.85),
+           inset 0 0 80px rgba(0,0,0,0.55),
+           inset 0 0 20px rgba(0,0,0,0.6),
+           0 0 30px rgba(201,146,42,0.08); }
+ 100%  { box-shadow:
+           0 0 0 6px #0d0a05,
+           0 0 0 8px var(--brass-dark),
+           0 10px 40px rgba(0,0,0,0.85),
+           inset 0 0 80px rgba(0,0,0,0.55),
+           inset 0 0 20px rgba(0,0,0,0.6),
+           0 0 32px rgba(201,146,42,0.09); }
+}
+
+/* Apply to the board only in dark (non-parchment) mode */
+body:not(.parchment-mode) #spirit-board {
+  animation: candle-flicker 6.3s ease-in-out infinite;
+}
+
+/* During summoning the existing box-shadow override wins; re-apply flicker on top */
+body[data-phase="summoning"] #spirit-board {
+  animation: candle-flicker 3.1s ease-in-out infinite;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DRIFTING FOG / MIST OVERLAY
+   Two pseudo-layers on .board-section drift at different speeds.
+   Radial blobs in CSS, very low opacity.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@keyframes fog-drift-1 {
+  0%   { transform: translateX(-8%)  translateY(0%); }
+  50%  { transform: translateX(8%)   translateY(-3%); }
+  100% { transform: translateX(-8%)  translateY(0%); }
+}
+
+@keyframes fog-drift-2 {
+  0%   { transform: translateX(6%)   translateY(2%); }
+  50%  { transform: translateX(-6%)  translateY(-2%); }
+  100% { transform: translateX(6%)   translateY(2%); }
+}
+
+.board-section {
+  position: relative;
+}
+
+/* Fog layer 1 — covers the whole board section */
+.board-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;  /* above board (z-index 2) but below zones (z-index 2 — same layer, board clip handles it) */
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse 60% 30% at 25% 60%, rgba(180,160,120,0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 25% at 75% 40%, rgba(160,140,100,0.06) 0%, transparent 70%);
+  animation: fog-drift-1 18s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+
+/* Fog layer 2 — slightly different shape and speed */
+.board-section::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse 55% 28% at 65% 70%, rgba(170,150,110,0.055) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 22% at 35% 30%, rgba(150,130,100,0.05) 0%, transparent 70%);
+  animation: fog-drift-2 24s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+
+body.parchment-mode .board-section::before,
+body.parchment-mode .board-section::after {
+  display: none; /* fog is invisible on parchment anyway; skip the blend */
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COBWEBS — inline SVG in the page corners via body pseudo-elements.
+   Four corners, 100 × 100 px each, CSS content with a data-URI SVG.
+   The SVG is a simple 5-line radial web drawn in pale ivory.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* We need 4 corners; ::before gets top corners, ::after gets bottom corners
+   but body::before / ::after are taken for vignette / grain.
+   Solution: use a generated element via the HTML .cobweb-* spans we inject
+   with CSS attr() — but we have no JS. Instead: embed the web as a
+   background-image on the body using multiple data-URI backgrounds. */
+
+/* Top-left cobweb */
+body::before {
+  /* Extend the existing vignette with a cobweb in the top-left corner */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cg stroke='%23c9b888' stroke-width='0.7' opacity='0.22' fill='none'%3E%3Cline x1='0' y1='0' x2='90' y2='5'/%3E%3Cline x1='0' y1='0' x2='70' y2='30'/%3E%3Cline x1='0' y1='0' x2='40' y2='55'/%3E%3Cline x1='0' y1='0' x2='10' y2='70'/%3E%3Cline x1='0' y1='0' x2='5' y2='90'/%3E%3Cpath d='M22,1 Q46,12 15,17'/%3E%3Cpath d='M44,2 Q62,22 28,34'/%3E%3Cpath d='M5,22 Q16,46 17,30'/%3E%3Cpath d='M2,44 Q22,62 14,55'/%3E%3C/g%3E%3C/svg%3E") top left / 110px 110px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cg stroke='%23c9b888' stroke-width='0.7' opacity='0.22' fill='none' transform='scale(-1,1) translate(-110,0)'%3E%3Cline x1='0' y1='0' x2='90' y2='5'/%3E%3Cline x1='0' y1='0' x2='70' y2='30'/%3E%3Cline x1='0' y1='0' x2='40' y2='55'/%3E%3Cline x1='0' y1='0' x2='10' y2='70'/%3E%3Cline x1='0' y1='0' x2='5' y2='90'/%3E%3Cpath d='M22,1 Q46,12 15,17'/%3E%3Cpath d='M44,2 Q62,22 28,34'/%3E%3Cpath d='M5,22 Q16,46 17,30'/%3E%3Cpath d='M2,44 Q22,62 14,55'/%3E%3C/g%3E%3C/svg%3E") top right / 110px 110px no-repeat,
+    radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.65) 100%);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   AGED WEAR — stains, scratches, darkened/cracked edges on the board
+   Layered into #spirit-board via ::before / ::after in addition to its
+   existing background gradients.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* We can't add extra pseudo-elements to #spirit-board (already used for
+   .board-decor as a child element). So we layer the wear effects into
+   the existing board background-image stack. */
+
+#spirit-board {
+  /* Append wear layers on top of the existing grain/wood gradients:
+     - A few scattered ink-blot radials that simulate old stains
+     - A subtle scratch texture via repeating-linear-gradient at 45° */
+  background-image:
+    /* Scratches — faint diagonal lines */
+    repeating-linear-gradient(
+      38deg,
+      transparent 0px, transparent 60px,
+      rgba(0,0,0,0.08) 60px, rgba(0,0,0,0.08) 61px,
+      transparent 61px, transparent 130px
+    ),
+    repeating-linear-gradient(
+      142deg,
+      transparent 0px, transparent 90px,
+      rgba(201,146,42,0.025) 90px, rgba(201,146,42,0.025) 91px,
+      transparent 91px, transparent 190px
+    ),
+    /* Old stain blobs */
+    radial-gradient(ellipse 18% 10% at 12% 72%, rgba(0,0,0,0.18) 0%, transparent 100%),
+    radial-gradient(ellipse 10% 14% at 88% 25%, rgba(0,0,0,0.14) 0%, transparent 100%),
+    radial-gradient(ellipse 8%  6%  at 55% 88%, rgba(0,0,0,0.12) 0%, transparent 100%),
+    /* Cracked/darkened edges — heavy vignette around perimeter */
+    radial-gradient(ellipse 85% 70% at 50% 50%, transparent 50%, rgba(0,0,0,0.60) 100%),
+    /* Fine grain lines (original) */
+    repeating-linear-gradient(
+      87deg,
+      transparent 0px, transparent 14px,
+      rgba(201,146,42,0.018) 14px, rgba(201,146,42,0.018) 15px
+    ),
+    /* Medium plank breaks (original) */
+    repeating-linear-gradient(
+      89deg,
+      transparent 0px, transparent 38px,
+      rgba(0,0,0,0.12) 38px, rgba(0,0,0,0.12) 40px
+    ),
+    /* Coarse plank variation (original) */
+    repeating-linear-gradient(
+      91deg,
+      transparent 0px, transparent 62px,
+      rgba(201,146,42,0.03) 62px, rgba(201,146,42,0.03) 64px
+    ),
+    /* Warm top glow (original) */
+    radial-gradient(ellipse at 50% 0%, rgba(201,146,42,0.14) 0%, transparent 60%),
+    /* Edge vignette (original) */
+    radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0,0,0,0.55) 100%),
+    /* Knot shadows (original) */
+    radial-gradient(ellipse at 15% 85%, rgba(0,0,0,0.3) 0%, transparent 30%),
+    radial-gradient(ellipse at 82% 12%, rgba(0,0,0,0.2) 0%, transparent 25%),
+    /* Base wood colour (original) */
+    linear-gradient(175deg, #221808 0%, #160e05 35%, #110a04 55%, #1c1308 100%);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PREFERS-REDUCED-MOTION — turn off flicker and fog animations
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  body:not(.parchment-mode) #spirit-board,
+  body[data-phase="summoning"] #spirit-board {
+    animation: none;
+  }
+
+  .board-section::before,
+  .board-section::after {
+    animation: none;
   }
 }

@@ -81,108 +81,157 @@
 
     <!-- ─────────────────────────────────────────────────────────
          SPIRIT BOARD — planchette moved by setPlanchetteZone()
+         Board: 680×440 coordinate system (aspect-ratio 680/440)
+         Zones row: left 8.5%, top 59.5%, width 83%, height 16.8%
+         (y=262–336, x=58–622 in 680×440 units)
     ───────────────────────────────────────────────────────── -->
     <section class="board-section" aria-label="Spirit Board">
       <div id="spirit-board" role="img" aria-label="Victorian spirit board with five zones">
 
-        <!-- Decorative SVG layer — purely visual, behind zones (z-index 0) -->
-        <svg class="board-decor" aria-hidden="true" focusable="false"
-             viewBox="0 0 400 250" preserveAspectRatio="xMidYMid meet"
+        <!--
+          Decorative SVG layer — purely visual, behind zones (z-index 0).
+          viewBox: 680 × 440. Bands (y-coordinates, 680×440 system):
+            0–84   : top band  — sun face, YES, PACKET SÉANCE title, NO, moon face
+            84–258 : alphabet  — A-M arc (G peaks at y≈120), N-Z arc below, numbers y=238
+            258–358: zones band (HTML divs positioned at top 59.5%, height 16.8%)
+            358–440: GOODBYE footer at y=394
+        -->
+        <svg id="board-decor-svg" class="board-decor" aria-hidden="true" focusable="false"
+             viewBox="0 0 680 440" preserveAspectRatio="xMidYMid meet"
              xmlns="http://www.w3.org/2000/svg">
 
-          <!-- ── Sun — top-left corner ───────────────────────────────── -->
-          <g transform="translate(32,32)" opacity="0.38">
-            <!-- Rays -->
-            <line x1="0" y1="-18" x2="0" y2="-13" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
-            <line x1="0" y1="13"  x2="0" y2="18"  stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
-            <line x1="-18" y1="0" x2="-13" y2="0" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
-            <line x1="13"  y1="0" x2="18"  y2="0" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
-            <line x1="-12.7" y1="-12.7" x2="-9.2" y2="-9.2" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
-            <line x1="9.2"  y1="9.2"  x2="12.7" y2="12.7" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
-            <line x1="12.7" y1="-12.7" x2="9.2"  y2="-9.2" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
-            <line x1="-9.2" y1="9.2"  x2="-12.7" y2="12.7" stroke="#c9922a" stroke-width="1.2" stroke-linecap="round"/>
-            <!-- Face circle -->
-            <circle r="9" fill="none" stroke="#c9922a" stroke-width="1.4"/>
-            <!-- Simple face -->
-            <circle cx="-3" cy="-2" r="1.1" fill="#c9922a"/>
-            <circle cx="3"  cy="-2" r="1.1" fill="#c9922a"/>
-            <path d="M-3,2 Q0,5 3,2" fill="none" stroke="#c9922a" stroke-width="0.9" stroke-linecap="round"/>
+          <!-- ── Thin engraved border rules ─────────────────────────── -->
+          <rect x="8" y="6" width="664" height="428"
+                fill="none" stroke="#c9922a" stroke-width="0.8" opacity="0.18" rx="3"/>
+          <rect x="14" y="12" width="652" height="416"
+                fill="none" stroke="#c9922a" stroke-width="0.4" opacity="0.10" rx="2"/>
+
+          <!-- ── Horizontal divider below top band ──────────────────── -->
+          <line x1="18" y1="84" x2="662" y2="84"
+                stroke="#c9922a" stroke-width="0.6" opacity="0.18"/>
+
+          <!-- ── Horizontal divider above GOODBYE ───────────────────── -->
+          <line x1="18" y1="358" x2="662" y2="358"
+                stroke="#c9922a" stroke-width="0.6" opacity="0.18"/>
+
+          <!-- ════════════════════════════════════════════════════════
+               TOP BAND
+          ════════════════════════════════════════════════════════ -->
+
+          <!-- Stern sun face at (96, 66) -->
+          <g transform="translate(96,66)" opacity="0.72">
+            <line x1="0"   y1="-28" x2="0"   y2="-20" stroke="#c9922a" stroke-width="1.6" stroke-linecap="square"/>
+            <line x1="0"   y1="20"  x2="0"   y2="28"  stroke="#c9922a" stroke-width="1.6" stroke-linecap="square"/>
+            <line x1="-28" y1="0"   x2="-20" y2="0"   stroke="#c9922a" stroke-width="1.6" stroke-linecap="square"/>
+            <line x1="20"  y1="0"   x2="28"  y2="0"   stroke="#c9922a" stroke-width="1.6" stroke-linecap="square"/>
+            <line x1="-20" y1="-20" x2="-14" y2="-14" stroke="#c9922a" stroke-width="1.3" stroke-linecap="square"/>
+            <line x1="14"  y1="14"  x2="20"  y2="20"  stroke="#c9922a" stroke-width="1.3" stroke-linecap="square"/>
+            <line x1="20"  y1="-20" x2="14"  y2="-14" stroke="#c9922a" stroke-width="1.3" stroke-linecap="square"/>
+            <line x1="-14" y1="14"  x2="-20" y2="20"  stroke="#c9922a" stroke-width="1.3" stroke-linecap="square"/>
+            <circle r="16" fill="#1a1108" stroke="#c9922a" stroke-width="1.8"/>
+            <circle cx="-4.5" cy="-2" r="2.2" fill="none" stroke="#c9922a" stroke-width="1.0"/>
+            <circle cx="4.5"  cy="-2" r="2.2" fill="none" stroke="#c9922a" stroke-width="1.0"/>
+            <line x1="-6.7" y1="-3.3" x2="-2.3" y2="-3.3" stroke="#c9922a" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="2.3"  y1="-3.3" x2="6.7"  y2="-3.3" stroke="#c9922a" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="-4.5" cy="-1.2" r="1.0" fill="#c9922a"/>
+            <circle cx="4.5"  cy="-1.2" r="1.0" fill="#c9922a"/>
+            <path d="M-5,5 Q0,3 5,5" fill="none" stroke="#c9922a" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="-6.5" y1="-5.8" x2="-2"   y2="-4.8" stroke="#c9922a" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="2"    y1="-4.8" x2="6.5"  y2="-5.8" stroke="#c9922a" stroke-width="1.0" stroke-linecap="round"/>
           </g>
 
-          <!-- ── Crescent moon — top-right corner ───────────────────── -->
-          <g transform="translate(368,32)" opacity="0.38">
-            <!-- Outer arc -->
-            <path d="M6,-14 A15,15 0 1 0 6,14 A10,10 0 1 1 6,-14 Z"
-                  fill="none" stroke="#c9922a" stroke-width="1.4"/>
-            <!-- Stars around the crescent -->
-            <text x="-22" y="-8"  font-size="5" fill="#c9922a" text-anchor="middle">✦</text>
-            <text x="12"  y="-16" font-size="4" fill="#c9922a" text-anchor="middle">✦</text>
-            <text x="16"  y="10"  font-size="3.5" fill="#c9922a" text-anchor="middle">✦</text>
+          <!-- "YES" — start-anchored at x=150, y=76 -->
+          <text x="150" y="76" text-anchor="start"
+                font-family="'IM Fell English', Georgia, serif"
+                font-size="22" font-style="italic" font-weight="bold" letter-spacing="4"
+                fill="#c9922a" opacity="0.85"
+                paint-order="stroke" stroke="#1a1108" stroke-width="2.5" stroke-linejoin="round">YES</text>
+
+          <!-- "PACKET SÉANCE" title — centred at x=340 -->
+          <text x="340" y="50" text-anchor="middle"
+                font-family="'IM Fell English', Georgia, serif"
+                font-size="13" letter-spacing="5"
+                fill="#c9922a" opacity="0.55">PACKET</text>
+          <text x="340" y="76" text-anchor="middle"
+                font-family="'UnifrakturMaguntia', 'IM Fell English', Georgia, serif"
+                font-size="30" letter-spacing="3"
+                fill="#c9922a" opacity="0.90"
+                paint-order="stroke" stroke="#0d0804" stroke-width="3" stroke-linejoin="round">SÉANCE</text>
+
+          <!-- "NO" — end-anchored at x=530, y=76 -->
+          <text x="530" y="76" text-anchor="end"
+                font-family="'IM Fell English', Georgia, serif"
+                font-size="22" font-style="italic" font-weight="bold" letter-spacing="4"
+                fill="#c9922a" opacity="0.85"
+                paint-order="stroke" stroke="#1a1108" stroke-width="2.5" stroke-linejoin="round">NO</text>
+
+          <!-- Stern crescent moon face at (584, 66) -->
+          <g transform="translate(584,66)" opacity="0.72">
+            <path d="M6,-20 A22,22 0 1 0 6,20 A16,16 0 1 1 6,-20 Z"
+                  fill="#1a1108" stroke="#c9922a" stroke-width="1.8"/>
+            <circle cx="-3" cy="-1.5" r="3.2" fill="none" stroke="#c9922a" stroke-width="1.1"/>
+            <line x1="-6.2" y1="-3.3" x2="0.2" y2="-3.3" stroke="#c9922a" stroke-width="2.0" stroke-linecap="round"/>
+            <circle cx="-3" cy="-0.4" r="1.2" fill="#c9922a"/>
+            <path d="M-7,5.5 Q-3,3.5 1,5.5" fill="none" stroke="#c9922a" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="-7" y1="-6.5" x2="-0.5" y2="-5.0" stroke="#c9922a" stroke-width="1.0" stroke-linecap="round"/>
+            <text x="-28" y="-14" font-size="7" fill="#c9922a" text-anchor="middle" opacity="0.9">✦</text>
+            <text x="16"  y="-20" font-size="6" fill="#c9922a" text-anchor="middle" opacity="0.9">✦</text>
           </g>
 
-          <!-- ── "YES" — top-centre, engraved style ─────────────────── -->
-          <text x="200" y="22" text-anchor="middle"
+          <!-- ════════════════════════════════════════════════════════
+               ALPHABET BAND — filled by drawBoardLetters() in app.js
+               Arc 1 (A-M): center (340,480) r=360, A at left, G at top, M at right
+               Arc 2 (N-Z): center (340,480) r=322, N at left, Z at right
+          ════════════════════════════════════════════════════════ -->
+          <g id="board-letters-am"></g>
+          <g id="board-letters-nz"></g>
+
+          <!-- ════════════════════════════════════════════════════════
+               NUMBERS BAND — filled by drawBoardLetters() in app.js
+               Straight row y=238, x from 190 to 490
+          ════════════════════════════════════════════════════════ -->
+          <g id="board-numbers" class="board-numbers-band">
+            <!-- filled by drawBoardLetters() -->
+          </g>
+
+          <!-- ════════════════════════════════════════════════════════
+               GOODBYE BAND — centered at x=340, y=394
+          ════════════════════════════════════════════════════════ -->
+          <text x="340" y="394" text-anchor="middle"
                 font-family="'IM Fell English', Georgia, serif"
-                font-size="9" font-style="italic" letter-spacing="4"
-                fill="#c9922a" opacity="0.28">YES</text>
-
-          <!-- ── "NO" — bottom-centre ────────────────────────────────── -->
-          <text x="200" y="240" text-anchor="middle"
-                font-family="'IM Fell English', Georgia, serif"
-                font-size="9" font-style="italic" letter-spacing="4"
-                fill="#c9922a" opacity="0.28">NO</text>
-
-          <!-- ── Letter arc — A–M along top curve ──────────────────── -->
-          <defs>
-            <path id="top-arc"    d="M 30,235 A 195,195 0 0 1 370,235"/>
-            <path id="bottom-arc" d="M 30,15  A 195,195 0 0 0 370,15"/>
-          </defs>
-          <!-- A–M arc (top, fanning outward) -->
-          <text font-family="'IM Fell English', Georgia, serif"
-                font-size="7.5" fill="#c9922a" opacity="0.22" letter-spacing="1">
-            <textPath href="#top-arc" startOffset="4%">A  B  C  D  E  F  G  H  I  J  K  L  M</textPath>
-          </text>
-          <!-- N–Z arc (bottom edge, fanning inward) -->
-          <text font-family="'IM Fell English', Georgia, serif"
-                font-size="7.5" fill="#c9922a" opacity="0.22" letter-spacing="1">
-            <textPath href="#bottom-arc" startOffset="4%">N  O  P  Q  R  S  T  U  V  W  X  Y  Z</textPath>
-          </text>
-
-          <!-- ── Thin decorative rule lines inside board edge ───────── -->
-          <!-- top rule -->
-          <line x1="18" y1="10" x2="382" y2="10" stroke="#c9922a" stroke-width="0.5" opacity="0.18"/>
-          <!-- bottom rule -->
-          <line x1="18" y1="240" x2="382" y2="240" stroke="#c9922a" stroke-width="0.5" opacity="0.18"/>
-          <!-- left rule -->
-          <line x1="10" y1="18" x2="10" y2="232" stroke="#c9922a" stroke-width="0.5" opacity="0.18"/>
-          <!-- right rule -->
-          <line x1="390" y1="18" x2="390" y2="232" stroke="#c9922a" stroke-width="0.5" opacity="0.18"/>
+                font-size="22" font-style="italic" font-weight="bold" letter-spacing="10"
+                fill="#c9922a" opacity="0.80"
+                paint-order="stroke" stroke="#0d0804" stroke-width="2.5" stroke-linejoin="round">GOODBYE</text>
 
         </svg>
 
-        <!-- Zone: Recon — top-left -->
+        <!-- ── Zones band — one evenly-spaced row ──────────────────── -->
+        <!-- Row bounds: left 8.5%, top 59.5%, width 83%, height 16.8%           -->
+        <!-- Five equal zones (15.8% wide) with 1% gaps                          -->
+
+        <!-- Zone: Recon -->
         <div class="board-zone" data-zone="recon"
-             style="left: 10%; top: 18%; width: 16%; height: 22%"
+             style="left:8.5%; top:59.5%; width:15.8%; height:16.8%"
              aria-label="Recon zone">Recon</div>
 
-        <!-- Zone: DNS — mid-left -->
+        <!-- Zone: DNS -->
         <div class="board-zone" data-zone="dns"
-             style="left: 28%; top: 42%; width: 16%; height: 22%"
+             style="left:25.3%; top:59.5%; width:15.8%; height:16.8%"
              aria-label="DNS zone">DNS</div>
 
-        <!-- Zone: Cleartext — top-right -->
+        <!-- Zone: Cleartext -->
         <div class="board-zone" data-zone="cleartext"
-             style="left: 46%; top: 18%; width: 16%; height: 22%"
+             style="left:42.1%; top:59.5%; width:15.8%; height:16.8%"
              aria-label="Cleartext zone">Cleartext</div>
 
-        <!-- Zone: Lateral — mid-right -->
+        <!-- Zone: Lateral -->
         <div class="board-zone" data-zone="lateral"
-             style="left: 64%; top: 42%; width: 16%; height: 22%"
+             style="left:58.9%; top:59.5%; width:15.8%; height:16.8%"
              aria-label="Lateral zone">Lateral</div>
 
-        <!-- Zone: Critical Breach — bottom-centre, larger -->
+        <!-- Zone: Critical Breach — same width/height as others, may wrap text -->
         <div class="board-zone board-zone--critical" data-zone="critical"
-             style="left: 32%; top: 64%; width: 24%; height: 24%"
+             style="left:75.7%; top:59.5%; width:15.8%; height:16.8%"
              aria-label="Critical Breach zone">Critical&nbsp;Breach</div>
 
         <!-- Planchette — moved by setPlanchetteZone() via transform: translate(x, y) -->

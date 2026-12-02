@@ -4,14 +4,19 @@
 // =============================================================================
 
 // ─── Zone positions for the planchette ───────────────────────────────────────
+// Computed live from the actual zone elements so they always match the layout.
 
-const ZONE_POSITIONS = {
-  recon: { x: '15%', y: '30%' },
-  dns: { x: '35%', y: '55%' },
-  cleartext: { x: '55%', y: '30%' },
-  lateral: { x: '75%', y: '55%' },
-  critical: { x: '45%', y: '75%' },
-};
+function getZonePosition(zoneName) {
+  const board = document.getElementById('spirit-board');
+  const zone  = document.querySelector('[data-zone="' + zoneName + '"]');
+  if (!board || !zone) return null;
+  const br = board.getBoundingClientRect();
+  const zr = zone.getBoundingClientRect();
+  // Centre of the zone as a percentage of the board dimensions.
+  const cx = ((zr.left - br.left + zr.width  / 2) / br.width  * 100).toFixed(2) + '%';
+  const cy = ((zr.top  - br.top  + zr.height / 2) / br.height * 100).toFixed(2) + '%';
+  return { x: cx, y: cy };
+}
 
 // Map finding type strings to spirit-board zone names.
 const FINDING_ZONES = {
@@ -50,7 +55,7 @@ function setPhase(phase) {
 function setPlanchetteZone(zone) {
   const planchette = document.getElementById('planchette');
   if (!planchette) return;
-  const pos = ZONE_POSITIONS[zone];
+  const pos = getZonePosition(zone);
   if (!pos) return;
   planchette.style.transform =
     'translate(calc(' + pos.x + ' - 50%), calc(' + pos.y + ' - 50%))';
@@ -985,3 +990,156 @@ function triggerFlash() {
     }
 
   });
+
+// ─── drawBoardLetters ─────────────────────────────────────────────────────────
+// Populates #board-letters-am, #board-letters-nz, and #board-numbers inside
+// the board SVG (viewBox 0 0 680 440).  Runs once after fonts load.
+//
+// Arc geometry (680×440 coordinate system, "clock" convention):
+//   angle 0° = top of circle, positive angles go clockwise.
+//   x = cx + r*sin(angle),  y = cy - r*cos(angle)
+//   Each letter is rotated by +angle° so its baseline is tangent to the arc.
+//
+// Arc 1 (A-M, 13 letters): center (340,480), r=360
+//   angle_i = -38 + i*(76/12)  → A at −38° (left), G at 0° (top), M at +38° (right)
+//
+// Arc 2 (N-Z, 13 letters): center (340,480), r=322
+//   angle_i = -36 + i*6        → N at −36° (left), Z at +36° (right)
+//
+// Numbers (1-9,0): straight row y=238, x evenly spaced 190→490.
+
+(function () {
+  'use strict';
+
+  var FONT_FAMILY = "'IM Fell English', Georgia, serif";
+  var FILL        = '#cdb98a';   // muted parchment, engraved look
+  var OPACITY     = '0.82';
+  var STROKE      = '#1a1108';
+  var STROKE_W    = '2.0';
+  var FONT_SIZE   = 22;   // viewBox units
+
+  // Arc 1: A-M
+  var AM_CX = 340, AM_CY = 480, AM_R = 360;
+  // Arc 2: N-Z (same center)
+  var NZ_CX = 340, NZ_CY = 480, NZ_R = 322;
+
+  // Number row
+  var NUM_Y      = 238;
+  var NUM_X_START = 190;
+  var NUM_X_END   = 490;
+  var NUM_SIZE    = 21;
+  var NUM_CHARS   = ['1','2','3','4','5','6','7','8','9','0'];
+
+  function degToRad(d) { return d * Math.PI / 180; }
+
+  /**
+   * Place letters along a circular arc using the "clock" convention:
+   *   x = cx + r*sin(angleDeg),  y = cy - r*cos(angleDeg)
+   * Each letter is rotated by angleDeg so its baseline is tangent.
+   * @param {SVGGElement} group
+   * @param {string[]}   letters
+   * @param {number}     cx, cy, r   — arc circle centre and radius (viewBox units)
+   * @param {number}     startAngle  — angle of first letter (degrees)
+   * @param {number}     step        — angular step between letters (degrees)
+   * @param {number}     fontSize
+   */
+  function drawArc(group, letters, cx, cy, r, startAngle, step, fontSize) {
+    while (group.firstChild) group.removeChild(group.firstChild);
+
+    var ns = 'http://www.w3.org/2000/svg';
+
+    for (var i = 0; i < letters.length; i++) {
+      var angleDeg = startAngle + i * step;
+      var rad = degToRad(angleDeg);
+
+      // Position on arc (clock convention: 0° = top, clockwise positive)
+      var px = cx + r * Math.sin(rad);
+      var py = cy - r * Math.cos(rad);
+
+      // Rotation: letter baseline is tangent to the arc — same as angleDeg
+      var rot = angleDeg;
+
+      var el = document.createElementNS(ns, 'text');
+      el.setAttribute('x', '0');
+      el.setAttribute('y', '0');
+      el.setAttribute('text-anchor', 'middle');
+      el.setAttribute('dominant-baseline', 'auto');
+      el.setAttribute('font-family', FONT_FAMILY);
+      el.setAttribute('font-size', String(fontSize));
+      el.setAttribute('font-weight', 'bold');
+      el.setAttribute('fill', FILL);
+      el.setAttribute('opacity', OPACITY);
+      el.setAttribute('paint-order', 'stroke');
+      el.setAttribute('stroke', STROKE);
+      el.setAttribute('stroke-width', STROKE_W);
+      el.setAttribute('stroke-linejoin', 'round');
+      el.setAttribute('transform',
+        'translate(' + px.toFixed(2) + ',' + py.toFixed(2) + ') rotate(' + rot.toFixed(2) + ')');
+      el.textContent = letters[i];
+      group.appendChild(el);
+    }
+  }
+
+  /**
+   * Draw the numbers row as evenly spaced individual <text> elements.
+   */
+  function drawNumbers(group) {
+    while (group.firstChild) group.removeChild(group.firstChild);
+
+    var ns = 'http://www.w3.org/2000/svg';
+    var n  = NUM_CHARS.length;
+    var xStep = (NUM_X_END - NUM_X_START) / (n - 1);
+
+    for (var i = 0; i < n; i++) {
+      var el = document.createElementNS(ns, 'text');
+      var x  = NUM_X_START + i * xStep;
+      el.setAttribute('x', x.toFixed(1));
+      el.setAttribute('y', String(NUM_Y));
+      el.setAttribute('text-anchor', 'middle');
+      el.setAttribute('font-family', FONT_FAMILY);
+      el.setAttribute('font-size', String(NUM_SIZE));
+      el.setAttribute('font-weight', 'bold');
+      el.setAttribute('fill', FILL);
+      el.setAttribute('opacity', '0.75');
+      el.setAttribute('paint-order', 'stroke');
+      el.setAttribute('stroke', STROKE);
+      el.setAttribute('stroke-width', '1.8');
+      el.setAttribute('stroke-linejoin', 'round');
+      el.textContent = NUM_CHARS[i];
+      group.appendChild(el);
+    }
+  }
+
+  function drawAll() {
+    var gAM  = document.getElementById('board-letters-am');
+    var gNZ  = document.getElementById('board-letters-nz');
+    var gNum = document.getElementById('board-numbers');
+    if (!gAM || !gNZ || !gNum) return;
+
+    var lettersAM = 'ABCDEFGHIJKLM'.split('');
+    var lettersNZ = 'NOPQRSTUVWXYZ'.split('');
+
+    // A-M: start = -38°, step = 76/12 ≈ 6.333° per letter
+    drawArc(gAM, lettersAM, AM_CX, AM_CY, AM_R, -38, 76 / 12, FONT_SIZE);
+    // N-Z: start = -36°, step = 6° per letter
+    drawArc(gNZ, lettersNZ, NZ_CX, NZ_CY, NZ_R, -36, 6, FONT_SIZE);
+    drawNumbers(gNum);
+  }
+
+  // Run after DOM + fonts are ready.
+  function init() {
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(drawAll);
+    } else {
+      setTimeout(drawAll, 400);
+    }
+    // No resize handler needed — SVG viewBox is fixed; browser scales it.
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+}());
