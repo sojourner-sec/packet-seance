@@ -1647,3 +1647,525 @@ body::before {
     animation: none;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ATMOSPHERE PASS — accent colours, candles, fog, orbs, cobwebs, wear,
+   aged header / button / section styling.
+   All decorative elements use pointer-events: none; z-index below zones (2).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── New accent CSS variables ─────────────────────────────────────────────── */
+:root {
+  --teal:          #3fd0a8;   /* ectoplasm — planchette glow, active-zone halo, board glow */
+  --teal-dim:      rgba(63, 208, 168, 0.18);
+  --candle-orange: #f29a2e;   /* warm flame light */
+  --candle-glow:   rgba(242, 154, 46, 0.22);
+  --blood-dark:    #c0392b;   /* critical breach / strike */
+  --blood-bright:  #e24b4a;
+}
+
+
+/* ── Planchette: teal glow & trail ───────────────────────────────────────── */
+#planchette {
+  box-shadow:
+    0 0 18px rgba(63, 208, 168, 0.55),   /* teal outer halo */
+    0 0  8px rgba(63, 208, 168, 0.35),
+    0 4px 12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 2px rgba(255, 220, 100, 0.4);
+}
+
+/* During summoning: stronger teal pulse */
+body[data-phase="summoning"] #planchette {
+  box-shadow:
+    0 0 28px rgba(63, 208, 168, 0.70),
+    0 0 10px rgba(63, 208, 168, 0.40),
+    0 4px 12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 2px rgba(255, 220, 100, 0.3);
+}
+
+/* Strike: red replaces teal */
+body[data-phase="strike"] #planchette {
+  box-shadow:
+    0 0 24px rgba(226, 75, 74, 0.80),
+    0 0 10px rgba(192, 57, 43, 0.55),
+    0 4px 12px rgba(0, 0, 0, 0.8),
+    inset 0 1px 2px rgba(255, 100, 60, 0.4);
+}
+
+
+/* ── Active zone halos: teal for non-critical, red for critical ───────────── */
+.board-zone--active:not([data-zone="critical"]) {
+  background: rgba(63, 208, 168, 0.14);
+  border-color: var(--teal);
+  color: var(--teal);
+  text-shadow: 0 0 10px rgba(63, 208, 168, 0.65);
+  box-shadow: 0 0 16px rgba(63, 208, 168, 0.40);
+}
+
+.board-zone--active[data-zone="critical"] {
+  background: rgba(192, 57, 43, 0.28);
+  border-color: var(--blood-bright);
+  color: var(--blood-bright);
+  text-shadow: 0 0 10px rgba(226, 75, 74, 0.70);
+  box-shadow: 0 0 18px rgba(192, 57, 43, 0.55);
+}
+
+
+/* ── Faint teal glow behind the spirit board ─────────────────────────────── */
+#spirit-board {
+  box-shadow:
+    0 0 0 6px #0d0a05,
+    0 0 0 8px var(--brass-dark),
+    0 0 60px rgba(63, 208, 168, 0.08),   /* teal ambient behind board */
+    0 10px 40px rgba(0, 0, 0, 0.85),
+    inset 0 0 80px rgba(0, 0, 0, 0.55),
+    inset 0 0 20px rgba(0, 0, 0, 0.6),
+    inset 2px 2px 0 rgba(201, 146, 42, 0.12),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.5);
+}
+
+
+/* ── Candles ─────────────────────────────────────────────────────────────── */
+/* Each candle is fixed near the board section; positioned relative to viewport
+   bottom-corners via position:fixed so they flank the board area.             */
+.candle {
+  position: fixed;
+  bottom: 120px;
+  z-index: 1;          /* above body::before vignette, below real content (z=1) */
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 24px;
+}
+
+.candle--left  { left: calc(50% - 530px); }
+.candle--right { right: calc(50% - 530px); }
+
+/* On narrower viewports, tuck them right against the edge */
+@media (max-width: 1100px) {
+  .candle--left  { left: 8px; }
+  .candle--right { right: 8px; }
+}
+
+/* Flame wrapper — holds both flame layers, establishes stacking */
+.candle__flame-wrap {
+  position: relative;
+  width: 14px;
+  height: 32px;
+  display: flex;
+  justify-content: center;
+}
+
+/* Outer flame — teardrop shape */
+.candle__flame {
+  position: absolute;
+  bottom: 0;
+  width: 12px;
+  height: 28px;
+  background: radial-gradient(ellipse 55% 80% at 50% 80%,
+    var(--candle-orange) 0%,
+    rgba(242, 154, 46, 0.6) 50%,
+    transparent 100%);
+  border-radius: 50% 50% 20% 20% / 60% 60% 30% 30%;
+  transform-origin: 50% 100%;
+  animation: flame-sway 3.7s ease-in-out infinite;
+  filter: blur(1.2px);
+}
+
+/* Inner flame — brighter, narrower */
+.candle__flame--inner {
+  width: 6px;
+  height: 16px;
+  background: radial-gradient(ellipse 50% 75% at 50% 75%,
+    rgba(255, 230, 160, 0.95) 0%,
+    rgba(242, 154, 46, 0.5) 60%,
+    transparent 100%);
+  animation: flame-sway 3.7s ease-in-out infinite reverse;
+  filter: blur(0.5px);
+}
+
+@keyframes flame-sway {
+   0%  { transform: rotate(0deg)   scaleY(1.00) skewX(0deg);  opacity: 0.90; }
+  11%  { transform: rotate(1.5deg) scaleY(0.97) skewX(1deg);  opacity: 0.95; }
+  23%  { transform: rotate(-1deg)  scaleY(1.03) skewX(-1deg); opacity: 0.88; }
+  37%  { transform: rotate(2deg)   scaleY(0.96) skewX(1.5deg);opacity: 0.93; }
+  51%  { transform: rotate(-1.5deg)scaleY(1.02) skewX(-1deg); opacity: 0.90; }
+  67%  { transform: rotate(1deg)   scaleY(0.98) skewX(0.5deg);opacity: 0.96; }
+  79%  { transform: rotate(-2deg)  scaleY(1.03) skewX(-1.5deg);opacity:0.87;}
+  91%  { transform: rotate(1.5deg) scaleY(0.97) skewX(1deg);  opacity: 0.92; }
+ 100%  { transform: rotate(0deg)   scaleY(1.00) skewX(0deg);  opacity: 0.90; }
+}
+
+/* Candle body — ivory pillar with wax drips */
+.candle__body {
+  position: relative;
+  width: 18px;
+  height: 60px;
+  background: linear-gradient(180deg,
+    #f0e8d0 0%, #e0d4b4 40%, #c8bc96 100%);
+  border-radius: 2px 2px 1px 1px;
+  box-shadow: inset -3px 0 6px rgba(0,0,0,0.25), 1px 0 2px rgba(0,0,0,0.3);
+}
+
+/* Wax drips */
+.candle__drip {
+  position: absolute;
+  width: 5px;
+  background: linear-gradient(180deg, #e8dcc0, #c8b888);
+  border-radius: 0 0 50% 50%;
+  top: 0;
+}
+
+.candle__drip--1 {
+  left: 3px;
+  height: 14px;
+  opacity: 0.75;
+}
+
+.candle__drip--2 {
+  right: 4px;
+  height: 9px;
+  opacity: 0.60;
+}
+
+/* Candle base — squat brass holder */
+.candle__base {
+  width: 26px;
+  height: 8px;
+  background: linear-gradient(180deg, var(--brass-mid) 0%, var(--brass-dark) 100%);
+  border-radius: 2px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+/* Warm glow pool on the nearby surface */
+.candle__glow {
+  position: absolute;
+  bottom: -6px;
+  width: 80px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 20%,
+    rgba(242, 154, 46, 0.18) 0%,
+    rgba(242, 154, 46, 0.06) 50%,
+    transparent 80%);
+  pointer-events: none;
+  animation: glow-pulse 3.7s ease-in-out infinite;
+}
+
+@keyframes glow-pulse {
+   0%  { opacity: 0.80; transform: scaleX(1.00); }
+  27%  { opacity: 1.00; transform: scaleX(1.08); }
+  51%  { opacity: 0.75; transform: scaleX(0.96); }
+  73%  { opacity: 0.95; transform: scaleX(1.05); }
+ 100%  { opacity: 0.80; transform: scaleX(1.00); }
+}
+
+
+/* ── Page-level drifting fog ─────────────────────────────────────────────── */
+.page-fog {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;          /* behind all real content */
+  overflow: hidden;
+}
+
+.page-fog__layer {
+  position: absolute;
+  inset: -20% -10%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Layer 1 */
+.page-fog__layer--1 {
+  background:
+    radial-gradient(ellipse 55% 28% at 30% 55%, rgba(180,165,130,0.055) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 20% at 70% 35%, rgba(160,145,110,0.045) 0%, transparent 70%);
+  animation: page-fog-1 22s ease-in-out infinite;
+}
+
+/* Layer 2 */
+.page-fog__layer--2 {
+  background:
+    radial-gradient(ellipse 50% 24% at 60% 65%, rgba(170,155,120,0.050) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 22% at 25% 40%, rgba(155,140,105,0.040) 0%, transparent 70%);
+  animation: page-fog-2 30s ease-in-out infinite;
+}
+
+/* Layer 3 — subtler, counter-direction */
+.page-fog__layer--3 {
+  background:
+    radial-gradient(ellipse 60% 20% at 50% 75%, rgba(160,150,115,0.035) 0%, transparent 70%);
+  animation: page-fog-3 38s ease-in-out infinite;
+}
+
+@keyframes page-fog-1 {
+  0%   { transform: translateX(-6%)  translateY(0%);  }
+  50%  { transform: translateX(6%)   translateY(-2%); }
+  100% { transform: translateX(-6%)  translateY(0%);  }
+}
+
+@keyframes page-fog-2 {
+  0%   { transform: translateX(5%)   translateY(1%);  }
+  50%  { transform: translateX(-5%)  translateY(-1%); }
+  100% { transform: translateX(5%)   translateY(1%);  }
+}
+
+@keyframes page-fog-3 {
+  0%   { transform: translateX(-3%)  translateY(0%);  }
+  50%  { transform: translateX(3%)   translateY(2%);  }
+  100% { transform: translateX(-3%)  translateY(0%);  }
+}
+
+/* Hide fog on parchment — white blobs on cream look wrong */
+body.parchment-mode .page-fog {
+  opacity: 0;
+}
+
+
+/* ── Spirit orbs — 12 small dust motes drifting upward ──────────────────── */
+.spirit-orbs {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%,
+    rgba(63, 208, 168, 0.70) 0%,
+    rgba(63, 208, 168, 0.20) 50%,
+    transparent 70%);
+  pointer-events: none;
+  animation: orb-rise linear infinite;
+}
+
+/* Distribute 12 orbs with varied size, position, speed, and delay */
+.orb:nth-child(1)  { width:5px;  height:5px;  left:8%;   animation-duration:14s; animation-delay:0s;    opacity:0.18; }
+.orb:nth-child(2)  { width:4px;  height:4px;  left:17%;  animation-duration:18s; animation-delay:-4s;   opacity:0.14; }
+.orb:nth-child(3)  { width:6px;  height:6px;  left:27%;  animation-duration:12s; animation-delay:-7s;   opacity:0.20; }
+.orb:nth-child(4)  { width:3px;  height:3px;  left:38%;  animation-duration:20s; animation-delay:-2s;   opacity:0.12; }
+.orb:nth-child(5)  { width:5px;  height:5px;  left:49%;  animation-duration:16s; animation-delay:-9s;   opacity:0.16; }
+.orb:nth-child(6)  { width:4px;  height:4px;  left:58%;  animation-duration:11s; animation-delay:-1s;   opacity:0.18; }
+.orb:nth-child(7)  { width:7px;  height:7px;  left:66%;  animation-duration:22s; animation-delay:-5s;   opacity:0.13; }
+.orb:nth-child(8)  { width:3px;  height:3px;  left:73%;  animation-duration:15s; animation-delay:-11s;  opacity:0.17; }
+.orb:nth-child(9)  { width:5px;  height:5px;  left:81%;  animation-duration:19s; animation-delay:-3s;   opacity:0.15; }
+.orb:nth-child(10) { width:4px;  height:4px;  left:88%;  animation-duration:13s; animation-delay:-6s;   opacity:0.19; }
+.orb:nth-child(11) { width:6px;  height:6px;  left:93%;  animation-duration:17s; animation-delay:-8s;   opacity:0.14; }
+.orb:nth-child(12) { width:3px;  height:3px;  left:3%;   animation-duration:21s; animation-delay:-12s;  opacity:0.12; }
+
+@keyframes orb-rise {
+  0%   { transform: translateY(100vh) translateX(0px);   opacity: 0;    }
+  10%  { opacity: 1; }
+  80%  { opacity: 1; }
+  100% { transform: translateY(-10vh) translateX(12px);  opacity: 0;    }
+}
+
+/* Hide orbs on parchment */
+body.parchment-mode .spirit-orbs {
+  opacity: 0;
+}
+
+
+/* ── Page-corner cobwebs ─────────────────────────────────────────────────── */
+.page-cobweb {
+  position: fixed;
+  top: 0;
+  pointer-events: none;
+  z-index: 1;        /* above vignette, below real content */
+}
+
+.page-cobweb--tl { left: 0; }
+.page-cobweb--tr { right: 0; }
+
+/* Board-corner cobwebs — positioned absolutely inside #spirit-board */
+.board-cobweb {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  z-index: 1;        /* above board decor (z=0), below zones (z=2) */
+}
+
+.board-cobweb--tl { left: 0; }
+.board-cobweb--tr { right: 0; }
+
+/* Parchment: cobwebs stay visible (they suit both themes) but slightly dim */
+body.parchment-mode .page-cobweb svg { opacity: 0.18; }
+body.parchment-mode .board-cobweb svg { opacity: 0.20; }
+
+
+/* ── Aged board wear — extra inline SVG stain layer ─────────────────────── */
+/* The main wear comes from the background-image on #spirit-board (already
+   extended with scratches and stain radials). One additional faint inset
+   gradient emphasises the uneven wood tone at the top and bottom thirds.     */
+#spirit-board::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    linear-gradient(180deg,
+      rgba(242, 154, 46, 0.045) 0%,    /* warm candle spill at top */
+      transparent               18%,
+      transparent               78%,
+      rgba(0, 0, 0, 0.18)       100%   /* deep shadow at bottom */
+    ),
+    /* left-edge heat — candle glow bleed */
+    radial-gradient(ellipse 18% 60% at 0% 50%,
+      rgba(242, 154, 46, 0.07) 0%, transparent 100%),
+    /* right-edge heat */
+    radial-gradient(ellipse 18% 60% at 100% 50%,
+      rgba(242, 154, 46, 0.07) 0%, transparent 100%);
+  border-radius: 3px;
+}
+
+
+/* ── Header — iron-frame / aged-parchment feel ───────────────────────────── */
+.app-header {
+  position: relative;
+  border-bottom: 1px solid var(--border-subtle);
+  /* Warm candle glow at the top */
+  background:
+    radial-gradient(ellipse 60% 90% at 50% -10%,
+      rgba(242, 154, 46, 0.09) 0%, transparent 70%);
+}
+
+/* Title: add a faint candle-warm under-glow */
+.app-title {
+  text-shadow:
+    0 0 8px  rgba(201, 146, 42, 0.6),
+    0 0 24px rgba(201, 146, 42, 0.3),
+    0 0 48px rgba(242, 154, 46, 0.18),   /* candle warmth */
+    0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+
+/* ── Buttons — candle-warm glow on hover / focus ─────────────────────────── */
+.btn--primary:hover,
+.btn--primary:focus-visible {
+  box-shadow:
+    0 4px 18px rgba(242, 154, 46, 0.45),
+    0 0   10px rgba(242, 154, 46, 0.25),
+    inset 0 1px 0 rgba(255, 220, 100, 0.35);
+}
+
+.btn--sample:hover,
+.btn--sample:focus-visible {
+  box-shadow: 0 0 10px rgba(242, 154, 46, 0.22);
+}
+
+.btn--copy:hover,
+.btn--copy:focus-visible {
+  box-shadow: 0 0 10px rgba(242, 154, 46, 0.25);
+}
+
+.btn--utility:hover,
+.btn--utility:focus-visible {
+  box-shadow: 0 0 8px rgba(242, 154, 46, 0.20);
+}
+
+/* Drop zone: warm hover glow */
+.drop-zone:hover {
+  box-shadow: 0 0 14px rgba(242, 154, 46, 0.18);
+}
+
+
+/* ── Story / findings / defender-tips — aged-iron-frame feel ────────────── */
+
+/* Finding card: iron frame with a subtle warm edge highlight */
+.finding-card {
+  border: 1px solid var(--border-primary);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.5),
+    0 0 18px rgba(242, 154, 46, 0.06),
+    inset 0 1px 0 rgba(201, 146, 42, 0.12);
+}
+
+/* High-severity cards: blood-red left border accent */
+.finding-card--high {
+  border-left: 3px solid var(--blood-dark);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.5),
+    0 0 20px rgba(192, 57, 43, 0.12),
+    inset 0 1px 0 rgba(201, 146, 42, 0.10);
+}
+
+/* Story text: left border uses teal accent */
+.finding-story {
+  border-left: 2px solid var(--teal);
+  padding-left: var(--space-md);
+}
+
+/* Summary panel: warm edge */
+.summary-panel {
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.45),
+    0 0 16px rgba(242, 154, 46, 0.06);
+}
+
+/* Critical breach severity badge: use blood-red palette */
+.severity-badge {
+  background: rgba(192, 57, 43, 0.22);
+  color: var(--blood-bright);
+  border: 1px solid rgba(192, 57, 43, 0.55);
+}
+
+/* Findings title warning: blood-red */
+.finding-title--warning {
+  color: var(--blood-bright);
+  text-shadow: 0 0 10px rgba(192, 57, 43, 0.45);
+}
+
+
+/* ── Parchment overrides for new elements ────────────────────────────────── */
+body.parchment-mode .candle {
+  opacity: 0.55;      /* candles look odd on bright parchment; dim them */
+}
+
+body.parchment-mode #spirit-board {
+  box-shadow:
+    0 0 0 6px rgba(200, 160, 80, 0.4),
+    0 0 0 8px var(--brass-mid),
+    0 10px 30px rgba(120, 70, 20, 0.35),
+    inset 0 0 60px rgba(0, 0, 0, 0.30),
+    inset 2px 2px 0 rgba(201, 146, 42, 0.10);
+}
+
+body.parchment-mode .finding-story {
+  border-left-color: rgba(63, 208, 168, 0.50);
+}
+
+body.parchment-mode .finding-card--high {
+  border-left-color: var(--blood-dark);
+}
+
+
+/* ── prefers-reduced-motion — static glows, no animation ────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  /* Candle flame: freeze in upright position */
+  .candle__flame,
+  .candle__flame--inner {
+    animation: none;
+  }
+  /* Glow pool: static */
+  .candle__glow {
+    animation: none;
+  }
+  /* Fog: static (no movement) */
+  .page-fog__layer--1,
+  .page-fog__layer--2,
+  .page-fog__layer--3 {
+    animation: none;
+  }
+  /* Orbs: hidden entirely */
+  .spirit-orbs {
+    display: none;
+  }
+}

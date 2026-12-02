@@ -237,6 +237,38 @@
         <!-- Planchette — moved by setPlanchetteZone() via transform: translate(x, y) -->
         <div id="planchette" aria-hidden="true"></div>
 
+        <!-- Board-corner cobwebs — purely decorative, z-index below zones -->
+        <div class="board-cobweb board-cobweb--tl" aria-hidden="true">
+          <svg width="80" height="80" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="#c9b888" stroke-width="0.7" opacity="0.32" fill="none">
+              <line x1="0" y1="0" x2="68" y2="3"/>
+              <line x1="0" y1="0" x2="52" y2="22"/>
+              <line x1="0" y1="0" x2="28" y2="46"/>
+              <line x1="0" y1="0" x2="8"  y2="62"/>
+              <line x1="0" y1="0" x2="2"  y2="68"/>
+              <path d="M18,1 Q34,10 12,13"/>
+              <path d="M36,2 Q48,18 22,28"/>
+              <path d="M3,18 Q12,34 12,22"/>
+              <path d="M2,36 Q16,46 10,42"/>
+            </g>
+          </svg>
+        </div>
+        <div class="board-cobweb board-cobweb--tr" aria-hidden="true">
+          <svg width="80" height="80" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="#c9b888" stroke-width="0.7" opacity="0.32" fill="none" transform="scale(-1,1) translate(-80,0)">
+              <line x1="0" y1="0" x2="68" y2="3"/>
+              <line x1="0" y1="0" x2="52" y2="22"/>
+              <line x1="0" y1="0" x2="28" y2="46"/>
+              <line x1="0" y1="0" x2="8"  y2="62"/>
+              <line x1="0" y1="0" x2="2"  y2="68"/>
+              <path d="M18,1 Q34,10 12,13"/>
+              <path d="M36,2 Q48,18 22,28"/>
+              <path d="M3,18 Q12,34 12,22"/>
+              <path d="M2,36 Q16,46 10,42"/>
+            </g>
+          </svg>
+        </div>
+
       </div>
       <!-- Board caption — updated by app.js after analysis -->
       <p id="board-caption" class="board-caption">Zones light up where the analyzer found something.</p>
@@ -295,6 +327,88 @@
           aria-label="Reveal the findings" hidden>
     &#x2193;
   </button>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       ATMOSPHERE DECORATIONS — pointer-events:none, z-index below board
+  ═══════════════════════════════════════════════════════════ -->
+
+  <!-- Page-level drifting fog — three layers behind everything -->
+  <div class="page-fog" aria-hidden="true">
+    <div class="page-fog__layer page-fog__layer--1"></div>
+    <div class="page-fog__layer page-fog__layer--2"></div>
+    <div class="page-fog__layer page-fog__layer--3"></div>
+  </div>
+
+  <!-- Spirit orbs — 12 small dust motes drifting upward -->
+  <div class="spirit-orbs" aria-hidden="true">
+    <span class="orb"></span><span class="orb"></span><span class="orb"></span>
+    <span class="orb"></span><span class="orb"></span><span class="orb"></span>
+    <span class="orb"></span><span class="orb"></span><span class="orb"></span>
+    <span class="orb"></span><span class="orb"></span><span class="orb"></span>
+  </div>
+
+  <!-- Candles — one each side, outside the board, near bottom corners -->
+  <div class="candle candle--left" aria-hidden="true">
+    <div class="candle__flame-wrap">
+      <div class="candle__flame"></div>
+      <div class="candle__flame candle__flame--inner"></div>
+    </div>
+    <div class="candle__body">
+      <div class="candle__drip candle__drip--1"></div>
+      <div class="candle__drip candle__drip--2"></div>
+    </div>
+    <div class="candle__base"></div>
+    <div class="candle__glow"></div>
+  </div>
+  <div class="candle candle--right" aria-hidden="true">
+    <div class="candle__flame-wrap">
+      <div class="candle__flame"></div>
+      <div class="candle__flame candle__flame--inner"></div>
+    </div>
+    <div class="candle__body">
+      <div class="candle__drip candle__drip--1"></div>
+      <div class="candle__drip candle__drip--2"></div>
+    </div>
+    <div class="candle__base"></div>
+    <div class="candle__glow"></div>
+  </div>
+
+  <!-- Page-corner cobwebs (top-left and top-right of the page) -->
+  <div class="page-cobweb page-cobweb--tl" aria-hidden="true">
+    <svg width="130" height="130" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+      <g stroke="#c9b888" stroke-width="0.8" opacity="0.28" fill="none">
+        <line x1="0" y1="0" x2="110" y2="4"/>
+        <line x1="0" y1="0" x2="85"  y2="32"/>
+        <line x1="0" y1="0" x2="50"  y2="66"/>
+        <line x1="0" y1="0" x2="18"  y2="88"/>
+        <line x1="0" y1="0" x2="4"   y2="110"/>
+        <path d="M28,1  Q55,14 20,20"/>
+        <path d="M56,2  Q76,26 36,42"/>
+        <path d="M76,3  Q90,38 54,56"/>
+        <path d="M4,28  Q18,55 20,36"/>
+        <path d="M3,56  Q26,74 18,66"/>
+        <path d="M2,78  Q22,90 14,86"/>
+      </g>
+    </svg>
+  </div>
+  <div class="page-cobweb page-cobweb--tr" aria-hidden="true">
+    <svg width="130" height="130" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+      <g stroke="#c9b888" stroke-width="0.8" opacity="0.28" fill="none" transform="scale(-1,1) translate(-130,0)">
+        <line x1="0" y1="0" x2="110" y2="4"/>
+        <line x1="0" y1="0" x2="85"  y2="32"/>
+        <line x1="0" y1="0" x2="50"  y2="66"/>
+        <line x1="0" y1="0" x2="18"  y2="88"/>
+        <line x1="0" y1="0" x2="4"   y2="110"/>
+        <path d="M28,1  Q55,14 20,20"/>
+        <path d="M56,2  Q76,26 36,42"/>
+        <path d="M76,3  Q90,38 54,56"/>
+        <path d="M4,28  Q18,55 20,36"/>
+        <path d="M3,56  Q26,74 18,66"/>
+        <path d="M2,78  Q22,90 14,86"/>
+      </g>
+    </svg>
+  </div>
+
 
   <!-- ═══════════════════════════════════════════════════════════
        SCRIPTS — loaded in order, no defer or type="module"
