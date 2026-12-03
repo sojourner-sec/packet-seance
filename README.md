@@ -83,7 +83,6 @@ If you upload a pcapng file by mistake, the séance explains in character how to
 - **Spec-driven development:** requirements, design, and tasks documents in `.kiro/specs/` drove the core implementation, from the pcap parser to the detectors and the state machine. Code comments reference the spec's task numbers (for example, `detectPortScan` is task 5.2), so you can trace code back to the plan.
 - **Steering rules:** three steering documents in `.kiro/steering/` set the project's guardrails. `product.md` defines the purpose, the three-beat loop, the five zones, and the detections. `structure.md` fixes the file layout and repo rules. `tech.md` enforces vanilla JS with no build step, classic pcap only, `textContent` over `innerHTML` for untrusted capture data, and a minimum 4.5:1 text contrast in both themes.
 - **Agent hooks:** `.kiro/hooks/syntax-check-on-save.json` runs a syntax check on every JavaScript file as it is saved. It exists because an AI-assisted edit once left a missing closing brace that took the whole app down. Now that kind of mistake is flagged the moment the file is saved.
-- **Property-based tests:** `tests/index.html` runs fast-check properties covering the pcap parser, detectors, story generator, and state-machine invariants. Open it in a browser to run them.
 - **Focused Default-mode sessions:** the strike sound and flash, the reveal arrow, the board layout and atmosphere, and several bug fixes were built as small, supervised prompts. Each change was reviewed before it landed and committed on its own.
 
 ## Design notes
