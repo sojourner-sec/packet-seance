@@ -901,14 +901,14 @@ function triggerFlash() {
   // ─── Drop-zone label helper ────────────────────────────────────────────────────
 
   function _resetDropZoneLabel() {
-    // Restore the original label text if it was modified by a sample load.
+    // Restore the default label text. The file input is a sibling of the label
+    // (not a child), so we can freely replace label children without affecting it.
     const dropLabel = document.querySelector('.drop-zone__label');
     if (!dropLabel) return;
-    // Rebuild the original label content.
+
     while (dropLabel.firstChild) dropLabel.removeChild(dropLabel.firstChild);
 
-    const textNode = document.createTextNode('Drop your ');
-    dropLabel.appendChild(textNode);
+    dropLabel.appendChild(document.createTextNode('Drop your '));
 
     const extSpan = document.createElement('span');
     extSpan.className = 'drop-zone__ext';
@@ -921,10 +921,6 @@ function triggerFlash() {
     linkSpan.className = 'drop-zone__link';
     linkSpan.textContent = 'browse\u2026';
     dropLabel.appendChild(linkSpan);
-
-    // Re-append the file input (it was inside the label originally).
-    const fileInput = document.getElementById('file-input');
-    if (fileInput) dropLabel.appendChild(fileInput);
   }
 
   // ─── _startSession — single entry point for every new run ────────────────────
@@ -969,6 +965,8 @@ function triggerFlash() {
     function _applyLabel() {
       const dropLabel = document.querySelector('.drop-zone__label');
       if (!dropLabel) return;
+      // The file input is a sibling of the label, so clearing label children
+      // is safe — the input stays in the DOM and the click handler still works.
       while (dropLabel.firstChild) dropLabel.removeChild(dropLabel.firstChild);
 
       const nameSpan = document.createElement('span');
@@ -1029,6 +1027,20 @@ function triggerFlash() {
         const file = fileInput.files && fileInput.files[0];
         if (!file) return;
         _readFileAsBuffer(file);
+        // Reset value so selecting the same file again fires change.
+        fileInput.value = '';
+      });
+    }
+
+    // ── Explicit Browse click handler ────────────────────────────────────────────
+    // Wire this once at startup so it always works regardless of label rebuilds.
+    // The click must be synchronous inside a user-gesture handler.
+    const dropZoneEl = document.getElementById('drop-zone');
+    if (dropZoneEl && fileInput) {
+      dropZoneEl.addEventListener('click', function (e) {
+        // Don't double-open if the user clicked directly on the hidden input.
+        if (e.target === fileInput) return;
+        fileInput.click();
       });
     }
 
