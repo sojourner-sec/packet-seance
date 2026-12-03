@@ -277,6 +277,8 @@ pre, code {
     0 0 24px rgba(201, 146, 42, 0.3),
     0 2px 4px rgba(0, 0, 0, 0.8);
   letter-spacing: 0.05em;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 body.parchment-mode .app-title {
