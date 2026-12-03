@@ -134,15 +134,35 @@ function _fallbackCopy(text) {
     temp.select();
     const ok = document.execCommand('copy');
     document.body.removeChild(temp);
-    if (ok) { showCopyConfirmation(); return; }
-  } catch (_) { }
-  // Last resort: visually select the summary panel text.
+    if (ok) { 
+      showCopyConfirmation(); 
+      return; 
+    }
+  } catch (err) { 
+    console.warn('execCommand copy failed:', err);
+  }
+  
+  // Last resort: visually select the summary panel text and notify user.
   const panel = document.getElementById('summary-panel');
   if (panel) {
     const range = document.createRange();
     range.selectNodeContents(panel);
     const sel = window.getSelection();
-    if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+    if (sel) { 
+      sel.removeAllRanges(); 
+      sel.addRange(range); 
+    }
+  }
+  
+  // Show brief failure message.
+  const confirm = document.getElementById('copy-confirm');
+  if (confirm) {
+    confirm.textContent = 'Copy failed — text selected';
+    confirm.hidden = false;
+    setTimeout(function () { 
+      confirm.textContent = 'Copied to clipboard';
+      confirm.hidden = true; 
+    }, 2000);
   }
 }
 
@@ -181,14 +201,20 @@ function triggerFlash() {
   // ─── copySummary (8.4) ────────────────────────────────────────────────────────
 
   function copySummary() {
-    if (state.phase !== 'calm') return;
+    // Allow copying in both calm and strike phases — after a strike the user
+    // is still looking at the summary and should be able to copy it.
+    if (state.phase !== 'calm' && state.phase !== 'strike') return;
 
+    // Read CURRENT state data at click time, not captured closure.
     var text = _buildSummaryText();
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text)
         .then(showCopyConfirmation)
-        .catch(function () { _fallbackCopy(text); });
+        .catch(function (err) { 
+          console.warn('Clipboard write failed:', err);
+          _fallbackCopy(text); 
+        });
     } else {
       _fallbackCopy(text);
     }
